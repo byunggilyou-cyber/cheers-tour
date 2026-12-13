@@ -6,7 +6,9 @@
  *  2. checkPayments (5분마다): Square 주문을 확인해 결제가 끝난 건을 '확정'으로 바꾸고
  *     손님 확정 메일 + cheers 알림 메일을 보낸다
  *  3. dailyJobs (매일 오전): 2일 전 리마인드, 다음 날 후기 요청
- *  4. onStatusEdit (시트 편집): 상태를 '변경'·'취소'로 바꾸면 cheers에 다시 알린다
+ *  4. onStatusEdit (시트 편집): 상태를 '변경'·'취소'·'기상중지'로 바꾸면 cheers에 다시 알린다
+ *  5. 공유 캘린더 (CALENDAR_ID를 넣은 경우): 확정되면 일정을 만들고, 변경되면 고치고,
+ *     취소·기상중지되면 지운다. cheers는 이 캘린더를 구독해 날짜별 예약을 본다
  *
  * 설정값은 [프로젝트 설정 > 스크립트 속성]에 넣는다. README.md 참고.
  */
@@ -30,8 +32,9 @@ var COLUMNS = [
   'bookingId', 'createdAt', 'status', 'lang', 'product', 'date', 'time', 'people',
   'unitPrice', 'total', 'cheersUnit', 'cheersTotal', 'leadName', 'email', 'phone', 'messenger',
   'participants', 'note', 'paymentLinkId', 'orderId', 'checkoutUrl', 'paidAt',
-  'confirmMailAt', 'cheersNotifiedAt', 'reminderAt', 'reviewAt', 'memo'
+  'confirmMailAt', 'cheersNotifiedAt', 'reminderAt', 'reviewAt', 'memo', 'calendarEventId'
 ];
+var TOUR_MINUTES = 165; // 집합부터 해산까지 약 2시간 45분
 
 // ---------- 설정 ----------
 function prop_(key, fallback) {
@@ -64,7 +67,7 @@ function setup() {
   st.clear();
   st.getRange('A1').setValue('월별 정산 (상태가 진행완료인 예약만 집계)');
   st.getRange('A2').setFormula(
-    '=QUERY(bookings!A:AA,"select year(F)*100+month(F)+1, E, sum(H), sum(L) where C = \'' + STATUS.DONE +
+    '=QUERY(bookings!A:AB,"select year(F)*100+month(F)+1, E, sum(H), sum(L) where C = \'' + STATUS.DONE +
     '\' group by year(F)*100+month(F)+1, E label year(F)*100+month(F)+1 \'연월(YYYYMM)\', sum(H) \'인원\', sum(L) \'cheers 지급액(엔)\'",1)');
 
   // 트리거
@@ -282,6 +285,7 @@ function processPending_(r) {
     setCell_(r._row, 'confirmMailAt', now_());
     sendCheersNotice_(r, 'new');
     setCell_(r._row, 'cheersNotifiedAt', now_());
+    syncCalendar_(r);
     return;
   }
   // 48시간 지나도 결제되지 않으면 만료 처리 (결제 링크는 Square에서 삭제)
@@ -321,8 +325,59 @@ function onStatusEdit(e) {
   if (v !== STATUS.CHANGED && v !== STATUS.CANCELLED && v !== STATUS.WEATHER) return;
   var r = rows_().filter(function (x) { return x._row === e.range.getRow(); })[0];
   if (!r) return;
+  r.status = v;
   sendCheersNotice_(r, v === STATUS.CHANGED ? 'changed' : 'cancelled');
   setCell_(r._row, 'cheersNotifiedAt', now_());
+  syncCalendar_(r);
+}
+
+// ---------- 공유 캘린더 ----------
+// CALENDAR_ID가 비어 있으면 아무것도 하지 않는다.
+function syncCalendar_(r) {
+  var calId = prop_('CALENDAR_ID', '');
+  if (!calId) return;
+  try {
+    var cal = CalendarApp.getCalendarById(calId);
+    if (!cal) throw new Error('캘린더를 찾을 수 없다: ' + calId);
+    var ev = r.calendarEventId ? cal.getEventById(r.calendarEventId) : null;
+    var active = r.status === STATUS.CONFIRMED || r.status === STATUS.CHANGED || r.status === STATUS.DONE;
+    if (!active) {
+      if (ev) ev.deleteEvent();
+      setCell_(r._row, 'calendarEventId', '');
+      return;
+    }
+    var p = PRODUCTS[r.product];
+    var start = new Date(r.date + 'T' + r.time + ':00+09:00');
+    var end = new Date(start.getTime() + TOUR_MINUTES * 60000);
+    var title = p.name.ja + ' ' + r.people + '名 ' + r.time + '集合 (' + r.bookingId + ')';
+    var desc = calendarDescription_(r);
+    if (ev) {
+      ev.setTitle(title);
+      ev.setTime(start, end);
+      ev.setDescription(desc);
+    } else {
+      ev = cal.createEvent(title, start, end, { description: desc, location: '宜野湾マリン支援センター 駐車場' });
+      setCell_(r._row, 'calendarEventId', ev.getId());
+    }
+  } catch (err) {
+    console.error('캘린더 동기화 실패 ' + r.bookingId + ': ' + err);
+  }
+}
+
+function calendarDescription_(r) {
+  var lines = [
+    '予約番号: ' + r.bookingId,
+    '人数: ' + r.people + '名',
+    '代表者: ' + r.leadName + ' / ' + r.phone,
+    '言語: ' + (r.lang === 'en' ? '英語' : '韓国語'),
+    '', '■ 参加者'
+  ];
+  (r.participants || []).forEach(function (x, i) {
+    lines.push((i + 1) + '. ' + x.name + ' / ' + x.age + '歳 / 身長' + x.height + 'cm / 体重' + x.weight + 'kg / 足' + x.foot +
+      'cm / メガネ: ' + (x.glasses === 'yes' ? 'あり' : 'なし') + ' / 度付きマスク: ' + (x.mask === 'yes' ? '希望' : 'なし'));
+  });
+  if (r.note) lines.push('', '■ 要望', r.note);
+  return lines.join('\n');
 }
 
 // ---------- 테스트 ----------
