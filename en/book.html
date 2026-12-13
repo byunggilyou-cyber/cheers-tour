@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Book | Flare Dive × Dive Shop cheers</title>
+<meta name="description" content="Boat snorkeling & discover scuba in Ginowan, Okinawa">
+<meta property="og:title" content="Book">
+<meta property="og:description" content="Boat snorkeling & discover scuba in Ginowan, Okinawa">
+<link rel="alternate" hreflang="en" href="../en/book.html">
+<link rel="alternate" hreflang="ko" href="../ko/book.html">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="index.html">Flare Dive × cheers<small>Boat snorkeling & discover scuba in Ginowan, Okinawa</small></a>
+    <nav class="nav">
+      <a class="hide-sm" href="index.html">Home</a>
+      <a class="hide-sm" href="snorkeling.html">Snorkeling</a>
+      <a class="hide-sm" href="diving.html">Discover Scuba</a>
+      <a class="hide-sm" href="faq.html">FAQ</a>
+      <a class="hide-sm" href="terms.html">Policies</a>
+      <a class="btn" style="padding:7px 14px;font-size:.88rem" href="book.html">Book now</a>
+      <a class="lang-switch" href="../ko/book.html">한국어</a>
+    </nav>
+  </div>
+</header>
+<main>
+<div class="wrap" style="max-width:720px">
+  <h1 style="margin-top:32px">Book a tour</h1>
+  <p>Bookings close 3 days before the tour (Japan time). Enter your booking details and agree to the terms, and you will be taken to the Square payment page. Your booking is confirmed once payment is complete.</p>
+  <p class="note">We do not accept bookings for one person. For groups of 6 or more, please contact <a data-contact-email href="#"></a>.</p>
+
+  <form id="booking-form" novalidate>
+    <fieldset>
+      <legend>Tour</legend>
+      <div class="field">
+        <label for="product">Tour</label>
+        <select id="product" name="product" required>
+          <option value="snorkel">Boat Snorkeling (¥6,800 / person, ages 6–60)</option>
+          <option value="diving">Boat Discover Scuba Diving (¥11,800 / person, ages 12–55)</option>
+        </select>
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label for="date">Date</label>
+          <input type="date" id="date" name="date" required>
+        </div>
+        <div class="field">
+          <label for="time">Meeting time</label>
+          <select id="time" name="time" required></select>
+        </div>
+      </div>
+      <div class="field">
+        <label for="people">Number of people <span class="hint">(2–5)</span></label>
+        <select id="people" name="people" required></select>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Lead guest</legend>
+      <div class="field">
+        <label for="lead_name">Full name</label>
+        <input type="text" id="lead_name" name="lead_name" required autocomplete="name">
+      </div>
+      <div class="field">
+        <label for="email">Email <span class="hint">We send the confirmation and the evening-before weather update here</span></label>
+        <input type="email" id="email" name="email" required autocomplete="email">
+      </div>
+      <div class="field">
+        <label for="phone">Mobile number <span class="hint">with country code (e.g. +1 555 123 4567)</span></label>
+        <input type="tel" id="phone" name="phone" required autocomplete="tel">
+      </div>
+      <div class="field">
+        <label for="messenger">Messenger ID <span class="hint">(optional) WhatsApp, LINE, etc.</span></label>
+        <input type="text" id="messenger" name="messenger">
+      </div>
+    </fieldset>
+
+    <h2 style="margin-top:8px">Participants</h2>
+    <p class="note">Used to prepare equipment and arrange insurance. Please enter details for everyone, including the lead guest.</p>
+    <div id="participants"></div>
+
+    <div class="field">
+      <label for="note">Requests <span class="hint">(optional)</span></label>
+      <textarea id="note" name="note" rows="3"></textarea>
+    </div>
+
+    <div style="position:absolute;left:-9999px" aria-hidden="true">
+      <label>Website <input type="text" name="website" tabindex="-1" autocomplete="off"></label>
+    </div>
+
+    <div class="warn">
+      <strong>No refund if you cannot join on the day for health or alcohol reasons</strong>
+      If the instructor declines your participation on site because of your health condition or alcohol, the fee will not be refunded. Please check the <a href="terms.html#conditions">participation conditions</a> before paying.
+    </div>
+
+    <div class="roles-box"><strong>Flare Dive</strong> handles sales, payment and customer enquiries. <strong>Dive Shop cheers</strong> runs the tour and is responsible for on-site safety and insurance.</div>
+
+    <label class="check"><input type="checkbox" name="consent_health" data-consent> <span>All participants have read the <a href="terms.html#conditions" target="_blank">participation conditions</a>, have none of the listed health issues, and will not drink alcohol on the tour day.</span></label>
+    <label class="check"><input type="checkbox" name="consent_norefund" data-consent> <span>I agree that there is no refund if participation is declined on site for health or alcohol reasons.</span></label>
+    <label class="check"><input type="checkbox" name="consent_terms" data-consent> <span>I understand that Flare Dive sells this tour and Dive Shop cheers runs it, and I agree to the <a href="terms.html#cancel" target="_blank">cancellation and refund policy</a> and the <a href="terms.html#privacy" target="_blank">privacy policy</a>.</span></label>
+
+    <div class="total" id="total"></div>
+    <button type="submit" class="btn block" id="submit-btn" disabled>Continue to payment</button>
+    <div id="form-status" class="form-status" role="status"></div>
+    <p class="note">Payment is processed on Square's secure checkout page. Flare Dive does not store your card number.</p>
+  </form>
+</div>
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Flare Dive</strong> handles sales, payment and customer enquiries. <strong>Dive Shop cheers</strong> runs the tour and is responsible for on-site safety and insurance.</p>
+    <p>Contact: <a data-contact-email href="#"></a></p>
+    <div class="links">
+      <a href="terms.html#cancel">Cancellation & refunds</a>
+      <a href="terms.html#conditions">Participation conditions</a>
+      <a href="terms.html#tokusho">Specified Commercial Transactions Act</a>
+      <a href="terms.html#privacy">Privacy policy</a>
+    </div>
+    <p style="margin-top:12px">© Flare Dive</p>
+  </div>
+</footer>
+<script src="../assets/config.js"></script>
+<script src="../assets/app.js"></script>
+</body>
+</html>

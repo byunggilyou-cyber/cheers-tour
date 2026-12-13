@@ -1,0 +1,347 @@
+/**
+ * Flare Dive × Dive Shop cheers 예약 처리 (Google Apps Script)
+ *
+ * 흐름
+ *  1. 사이트 예약 폼 → doPost: 검증 → Square 결제 링크 생성 → 시트에 '결제대기'로 기록 → 결제 URL 반환
+ *  2. checkPayments (5분마다): Square 주문을 확인해 결제가 끝난 건을 '확정'으로 바꾸고
+ *     손님 확정 메일 + cheers 알림 메일을 보낸다
+ *  3. dailyJobs (매일 오전): 2일 전 리마인드, 다음 날 후기 요청
+ *  4. onStatusEdit (시트 편집): 상태를 '변경'·'취소'로 바꾸면 cheers에 다시 알린다
+ *
+ * 설정값은 [프로젝트 설정 > 스크립트 속성]에 넣는다. README.md 참고.
+ */
+
+var PRODUCTS = {
+  snorkel: { price: 6800, cheers: 4760, minAge: 6, maxAge: 60, guide: 'guide-snorkeling.html',
+             name: { ko: '보트 스노클링', en: 'Boat Snorkeling', ja: 'ボートシュノーケル' } },
+  diving:  { price: 11800, cheers: 8260, minAge: 12, maxAge: 55, guide: 'guide-diving.html',
+             name: { ko: '보트 체험다이빙', en: 'Boat Discover Scuba Diving', ja: 'ボート体験ダイビング' } }
+};
+var TIMES = ['08:00', '10:00', '12:00', '14:00'];
+var MIN_PEOPLE = 2, MAX_PEOPLE = 5, LEAD_DAYS = 3;
+var TZ = 'Asia/Tokyo';
+var SHEET_NAME = 'bookings';
+var SQUARE_VERSION = '2025-10-16';
+
+var STATUS = { PENDING: '결제대기', CONFIRMED: '확정', CHANGED: '변경', CANCELLED: '취소',
+               DONE: '진행완료', WEATHER: '기상중지', EXPIRED: '만료' };
+
+var COLUMNS = [
+  'bookingId', 'createdAt', 'status', 'lang', 'product', 'date', 'time', 'people',
+  'unitPrice', 'total', 'cheersUnit', 'cheersTotal', 'leadName', 'email', 'phone', 'messenger',
+  'participants', 'note', 'paymentLinkId', 'orderId', 'checkoutUrl', 'paidAt',
+  'confirmMailAt', 'cheersNotifiedAt', 'reminderAt', 'reviewAt', 'memo'
+];
+
+// ---------- 설정 ----------
+function prop_(key, fallback) {
+  var v = PropertiesService.getScriptProperties().getProperty(key);
+  if (v === null || v === '') {
+    if (fallback !== undefined) return fallback;
+    throw new Error('스크립트 속성 ' + key + ' 이(가) 비어 있다');
+  }
+  return v;
+}
+
+function sheet_() {
+  var ss = SpreadsheetApp.openById(prop_('SHEET_ID'));
+  return ss.getSheetByName(SHEET_NAME);
+}
+
+// ---------- 최초 1회 실행 ----------
+function setup() {
+  var ss = SpreadsheetApp.openById(prop_('SHEET_ID'));
+  var sh = ss.getSheetByName(SHEET_NAME) || ss.insertSheet(SHEET_NAME);
+  sh.getRange(1, 1, 1, COLUMNS.length).setValues([COLUMNS]).setFontWeight('bold');
+  sh.setFrozenRows(1);
+  var statusCol = COLUMNS.indexOf('status') + 1;
+  var rule = SpreadsheetApp.newDataValidation()
+    .requireValueInList(Object.keys(STATUS).map(function (k) { return STATUS[k]; }), true).build();
+  sh.getRange(2, statusCol, 1000, 1).setDataValidation(rule);
+
+  // 월별 정산 시트: 진행완료 인원 × cheers 지급액
+  var st = ss.getSheetByName('settlement') || ss.insertSheet('settlement');
+  st.clear();
+  st.getRange('A1').setValue('월별 정산 (상태가 진행완료인 예약만 집계)');
+  st.getRange('A2').setFormula(
+    '=QUERY(bookings!A:AA,"select year(F)*100+month(F)+1, E, sum(H), sum(L) where C = \'' + STATUS.DONE +
+    '\' group by year(F)*100+month(F)+1, E label year(F)*100+month(F)+1 \'연월(YYYYMM)\', sum(H) \'인원\', sum(L) \'cheers 지급액(엔)\'",1)');
+
+  // 트리거
+  ScriptApp.getProjectTriggers().forEach(function (t) { ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('checkPayments').timeBased().everyMinutes(5).create();
+  ScriptApp.newTrigger('dailyJobs').timeBased().atHour(9).everyDays(1).inTimezone(TZ).create();
+  ScriptApp.newTrigger('onStatusEdit').forSpreadsheet(ss).onEdit().create();
+}
+
+// ---------- 웹 앱 ----------
+function doPost(e) {
+  try {
+    var data = JSON.parse(e.postData.contents);
+    if (data.website) return json_({ ok: false, error: 'rejected' }); // honeypot
+    var b = validate_(data);
+    var lock = LockService.getScriptLock();
+    lock.waitLock(20000);
+    try {
+      b.bookingId = newId_();
+      var link = createPaymentLink_(b);
+      b.paymentLinkId = link.id;
+      b.orderId = link.order_id;
+      b.checkoutUrl = link.url;
+      appendBooking_(b);
+    } finally {
+      lock.releaseLock();
+    }
+    return json_({ ok: true, bookingId: b.bookingId, checkoutUrl: b.checkoutUrl });
+  } catch (err) {
+    console.error(err);
+    return json_({ ok: false, error: String(err.message || err) });
+  }
+}
+
+// 결제 후 감사 페이지에서 즉시 확인할 때 쓴다: ?action=check&b=예약번호
+function doGet(e) {
+  var p = (e && e.parameter) || {};
+  if (p.action === 'check' && p.b) {
+    var status = checkOne_(String(p.b));
+    return json_({ ok: true, status: status });
+  }
+  return json_({ ok: true });
+}
+
+function json_(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+}
+
+// ---------- 검증 ----------
+function jstToday_() {
+  return Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
+}
+function addDays_(isoDate, n) {
+  var d = new Date(isoDate + 'T00:00:00Z');
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+
+function validate_(d) {
+  var lang = d.lang === 'en' ? 'en' : 'ko';
+  var p = PRODUCTS[d.product];
+  if (!p) throw new Error('invalid product');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d.date)) throw new Error('invalid date');
+  if (d.date < addDays_(jstToday_(), LEAD_DAYS)) throw new Error('booking closes ' + LEAD_DAYS + ' days before the tour');
+  if (TIMES.indexOf(d.time) < 0) throw new Error('invalid time');
+  var n = Number(d.people);
+  if (!(n >= MIN_PEOPLE && n <= MAX_PEOPLE)) throw new Error('people must be ' + MIN_PEOPLE + '-' + MAX_PEOPLE);
+  if (!d.participants || d.participants.length !== n) throw new Error('participants mismatch');
+  d.participants.forEach(function (x, i) {
+    if (!x.name) throw new Error('participant ' + (i + 1) + ': name');
+    if (!(x.age >= p.minAge && x.age <= p.maxAge)) throw new Error('participant ' + (i + 1) + ': age ' + p.minAge + '-' + p.maxAge);
+    ['height', 'weight', 'foot'].forEach(function (k) { if (!(x[k] > 0)) throw new Error('participant ' + (i + 1) + ': ' + k); });
+    if (['yes', 'no'].indexOf(x.glasses) < 0 || ['yes', 'no'].indexOf(x.mask) < 0) throw new Error('participant ' + (i + 1) + ': glasses/mask');
+  });
+  if (!d.leadName || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.email || '') || !d.phone) throw new Error('contact');
+  var c = d.consents || {};
+  if (!(c.health && c.noRefund && c.terms)) throw new Error('consent required');
+
+  return {
+    lang: lang, product: d.product, date: d.date, time: d.time, people: n,
+    unitPrice: p.price, total: p.price * n, cheersUnit: p.cheers, cheersTotal: p.cheers * n,
+    leadName: String(d.leadName).slice(0, 100), email: String(d.email).slice(0, 200),
+    phone: String(d.phone).slice(0, 50), messenger: String(d.messenger || '').slice(0, 100),
+    participants: d.participants.map(function (x) {
+      return { name: String(x.name).slice(0, 100), age: Number(x.age), height: Number(x.height),
+               weight: Number(x.weight), foot: Number(x.foot), glasses: x.glasses, mask: x.mask };
+    }),
+    note: String(d.note || '').slice(0, 1000)
+  };
+}
+
+function newId_() {
+  var stamp = Utilities.formatDate(new Date(), TZ, 'yyMMdd');
+  var rand = Math.floor(Math.random() * 1679616).toString(36).toUpperCase();
+  return 'CH' + stamp + ('0000' + rand).slice(-4);
+}
+
+// ---------- Square ----------
+function squareBase_() {
+  return prop_('SQUARE_ENV', 'sandbox') === 'production'
+    ? 'https://connect.squareup.com' : 'https://connect.squareupsandbox.com';
+}
+
+function square_(method, path, body) {
+  var res = UrlFetchApp.fetch(squareBase_() + path, {
+    method: method,
+    contentType: 'application/json',
+    headers: { 'Authorization': 'Bearer ' + prop_('SQUARE_ACCESS_TOKEN'), 'Square-Version': SQUARE_VERSION },
+    payload: body ? JSON.stringify(body) : undefined,
+    muteHttpExceptions: true
+  });
+  var code = res.getResponseCode();
+  var out = JSON.parse(res.getContentText() || '{}');
+  if (code >= 300) throw new Error('Square ' + code + ': ' + JSON.stringify(out.errors || out));
+  return out;
+}
+
+function createPaymentLink_(b) {
+  var p = PRODUCTS[b.product];
+  var site = prop_('SITE_BASE_URL').replace(/\/$/, '');
+  var out = square_('post', '/v2/online-checkout/payment-links', {
+    idempotency_key: Utilities.getUuid(),
+    description: b.bookingId,
+    order: {
+      location_id: prop_('SQUARE_LOCATION_ID'),
+      reference_id: b.bookingId,
+      line_items: [{
+        name: p.name[b.lang] + ' ' + b.date + ' ' + b.time,
+        quantity: String(b.people),
+        base_price_money: { amount: p.price, currency: 'JPY' },
+        note: b.bookingId
+      }]
+    },
+    checkout_options: {
+      redirect_url: site + '/' + b.lang + '/thanks.html?b=' + encodeURIComponent(b.bookingId),
+      ask_for_shipping_address: false,
+      merchant_support_email: prop_('FLARE_EMAIL')
+    },
+    pre_populated_data: { buyer_email: b.email },
+    payment_note: b.bookingId
+  });
+  return out.payment_link;
+}
+
+function isOrderPaid_(orderId) {
+  var order = square_('get', '/v2/orders/' + encodeURIComponent(orderId)).order;
+  if (!order) return false;
+  if (order.state === 'COMPLETED') return true;
+  var due = order.net_amount_due_money ? Number(order.net_amount_due_money.amount) : null;
+  return (order.tenders && order.tenders.length > 0) && due === 0;
+}
+
+// ---------- 시트 ----------
+function appendBooking_(b) {
+  var row = COLUMNS.map(function (c) {
+    if (c === 'createdAt') return Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm:ss');
+    if (c === 'status') return STATUS.PENDING;
+    if (c === 'participants') return JSON.stringify(b.participants);
+    return b[c] !== undefined ? b[c] : '';
+  });
+  sheet_().appendRow(row);
+}
+
+function rows_() {
+  var sh = sheet_();
+  var values = sh.getDataRange().getValues();
+  var out = [];
+  for (var i = 1; i < values.length; i++) {
+    var o = { _row: i + 1 };
+    COLUMNS.forEach(function (c, j) { o[c] = values[i][j]; });
+    if (o.date instanceof Date) o.date = Utilities.formatDate(o.date, TZ, 'yyyy-MM-dd');
+    if (o.time instanceof Date) o.time = Utilities.formatDate(o.time, TZ, 'HH:mm');
+    try { o.participants = JSON.parse(o.participants || '[]'); } catch (e) { o.participants = []; }
+    out.push(o);
+  }
+  return out;
+}
+
+function setCell_(rowNum, col, value) {
+  sheet_().getRange(rowNum, COLUMNS.indexOf(col) + 1).setValue(value);
+}
+function now_() { return Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm:ss'); }
+
+// ---------- 결제 확인 ----------
+function checkPayments() {
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) return;
+  try {
+    rows_().forEach(function (r) { if (r.status === STATUS.PENDING) processPending_(r); });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function checkOne_(bookingId) {
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) return 'busy';
+  try {
+    var r = rows_().filter(function (x) { return x.bookingId === bookingId; })[0];
+    if (!r) return 'not_found';
+    if (r.status === STATUS.PENDING) processPending_(r);
+    return r.status;
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function processPending_(r) {
+  if (!r.orderId) return;
+  if (isOrderPaid_(r.orderId)) {
+    r.status = STATUS.CONFIRMED;
+    setCell_(r._row, 'status', STATUS.CONFIRMED);
+    setCell_(r._row, 'paidAt', now_());
+    sendConfirmation_(r);
+    setCell_(r._row, 'confirmMailAt', now_());
+    sendCheersNotice_(r, 'new');
+    setCell_(r._row, 'cheersNotifiedAt', now_());
+    return;
+  }
+  // 48시간 지나도 결제되지 않으면 만료 처리 (결제 링크는 Square에서 삭제)
+  var created = new Date(String(r.createdAt).replace(' ', 'T') + '+09:00');
+  if (Date.now() - created.getTime() > 48 * 3600 * 1000) {
+    try { square_('delete', '/v2/online-checkout/payment-links/' + encodeURIComponent(r.paymentLinkId)); } catch (e) { console.warn(e); }
+    setCell_(r._row, 'status', STATUS.EXPIRED);
+  }
+}
+
+// ---------- 매일 ----------
+function dailyJobs() {
+  var today = jstToday_();
+  var inTwo = addDays_(today, 2);
+  var yesterday = addDays_(today, -1);
+  rows_().forEach(function (r) {
+    if (r.status === STATUS.CONFIRMED && r.date === inTwo && !r.reminderAt) {
+      sendReminder_(r);
+      setCell_(r._row, 'reminderAt', now_());
+    }
+    if ((r.status === STATUS.CONFIRMED || r.status === STATUS.DONE) && r.date === yesterday && !r.reviewAt) {
+      if (prop_('REVIEW_URL', '')) {
+        sendReviewRequest_(r);
+        setCell_(r._row, 'reviewAt', now_());
+      }
+    }
+  });
+}
+
+// ---------- 상태 변경 ----------
+function onStatusEdit(e) {
+  if (!e || !e.range) return;
+  var sh = e.range.getSheet();
+  if (sh.getName() !== SHEET_NAME) return;
+  if (e.range.getColumn() !== COLUMNS.indexOf('status') + 1 || e.range.getRow() < 2) return;
+  var v = e.range.getValue();
+  if (v !== STATUS.CHANGED && v !== STATUS.CANCELLED && v !== STATUS.WEATHER) return;
+  var r = rows_().filter(function (x) { return x._row === e.range.getRow(); })[0];
+  if (!r) return;
+  sendCheersNotice_(r, v === STATUS.CHANGED ? 'changed' : 'cancelled');
+  setCell_(r._row, 'cheersNotifiedAt', now_());
+}
+
+// ---------- 테스트 ----------
+// 편집기에서 실행해 확정 메일·cheers 알림 모양을 FLARE_EMAIL로 받아 본다.
+function testMails() {
+  var sample = {
+    bookingId: 'CHTEST0001', lang: 'ko', product: 'snorkel', date: addDays_(jstToday_(), 5), time: '10:00',
+    people: 2, unitPrice: 6800, total: 13600, cheersUnit: 4760, cheersTotal: 9520,
+    leadName: '홍길동', email: prop_('FLARE_EMAIL'), phone: '+82 10-0000-0000', messenger: '',
+    participants: [
+      { name: 'HONG GILDONG', age: 30, height: 175, weight: 70, foot: 27, glasses: 'no', mask: 'no' },
+      { name: 'KIM YOUNGHEE', age: 28, height: 162, weight: 52, foot: 24, glasses: 'yes', mask: 'yes' }
+    ],
+    note: ''
+  };
+  ['ko', 'en'].forEach(function (lang) {
+    sample.lang = lang;
+    sendConfirmation_(sample);
+    sendReminder_(sample);
+  });
+  sendCheersNotice_(sample, 'new');
+}

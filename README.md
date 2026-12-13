@@ -1,0 +1,54 @@
+# cheers-tour
+
+Flare Dive가 판매하고 Dive Shop cheers가 진행하는 기노완 보트 스노클링·체험다이빙 예약 사이트 (한국어·영어).
+
+- 판매·결제·문의: Flare Dive / 진행·안전·보험: Dive Shop cheers
+- 정적 사이트(GitHub Pages) + Square 결제 링크 + Google Apps Script(예약 기록·메일 자동 발송). 추가 유료 서비스 없음.
+
+## 구조
+
+| 경로 | 내용 |
+| --- | --- |
+| `src/ko`, `src/en` | 페이지 본문 조각. 문구는 여기서 고친다 |
+| `ko/`, `en/` | `python3 build.py`로 만든 결과물 (직접 고치지 않는다) |
+| `assets/config.js` | Apps Script URL, 문의 이메일, 가격·연령·인원·집합 시간 |
+| `assets/app.js` | 예약 폼 검증, 동행자 공유 버튼 |
+| `apps-script/` | Google Apps Script 코드 (예약 처리, Square, 메일 템플릿) |
+
+문구를 고친 뒤에는 `python3 build.py`를 실행하고 커밋한다.
+
+## 오픈 전 설정
+
+### 1. Square
+1. Square 개발자 대시보드에서 애플리케이션을 만들고 Access Token과 Location ID를 확인한다. 테스트는 Sandbox 값으로 한다.
+
+### 2. 구글 시트와 Apps Script
+1. Flare Dive 구글 계정으로 새 구글 시트를 만든다.
+2. 확장 프로그램 > Apps Script에서 `apps-script/` 의 `Code.gs`, `Mail.gs`, `appsscript.json` 내용을 붙여 넣는다.
+3. 프로젝트 설정 > 스크립트 속성에 아래 값을 넣는다.
+
+| 속성 | 값 |
+| --- | --- |
+| `SHEET_ID` | 시트 URL의 `/d/` 와 `/edit` 사이 문자열 |
+| `SQUARE_ACCESS_TOKEN` | Square Access Token |
+| `SQUARE_LOCATION_ID` | Square Location ID |
+| `SQUARE_ENV` | `sandbox` (테스트) 또는 `production` |
+| `SITE_BASE_URL` | 예: `https://byunggilyou-cyber.github.io/cheers-tour` |
+| `FLARE_EMAIL` | 손님 답장·문의를 받을 Flare Dive 이메일 |
+| `CHEERS_EMAIL` | 예약 알림을 받을 cheers 이메일 |
+| `SENDER_NAME` | 보내는 사람 이름 (기본값 Flare Dive) |
+| `REVIEW_URL` | (선택) 후기 링크. 비우면 후기 요청 메일을 보내지 않는다 |
+
+4. 편집기에서 `setup` 을 한 번 실행한다. 시트 머리글, 정산 시트, 트리거(5분마다 결제 확인, 매일 9시 리마인드·후기, 상태 변경 알림)가 만들어진다.
+5. `testMails` 를 실행해 FLARE_EMAIL로 확정 메일·리마인드·cheers 알림 견본을 받아 본다.
+6. 배포 > 새 배포 > 웹 앱, 실행 계정은 나, 액세스는 모든 사용자로 배포하고 URL을 `assets/config.js` 의 `APPS_SCRIPT_URL` 에 넣는다.
+
+### 3. GitHub Pages
+저장소 Settings > Pages에서 Branch를 `main` / `(root)` 로 지정한다.
+
+## 운영
+
+- 시트 `bookings` 의 `status`: 결제대기 → 확정 → 진행완료. 변경·취소·기상중지로 바꾸면 cheers에 알림 메일이 간다.
+- 환불은 Square 대시보드에서 사람이 확인한 뒤 실행한다. 자동으로 돈이 나가지 않는다.
+- 월말 정산: `settlement` 시트에서 진행완료 인원 × cheers 지급액(스노클링 4,760엔, 체험다이빙 8,260엔)을 확인하고 cheers 청구서와 대조한다.
+- 48시간 안에 결제되지 않은 예약은 만료로 바뀌고 결제 링크가 삭제된다.

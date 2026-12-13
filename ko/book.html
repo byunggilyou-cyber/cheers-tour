@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>예약하기 | Flare Dive × Dive Shop cheers</title>
+<meta name="description" content="오키나와 기노완 보트 스노클링·체험다이빙">
+<meta property="og:title" content="예약하기">
+<meta property="og:description" content="오키나와 기노완 보트 스노클링·체험다이빙">
+<link rel="alternate" hreflang="ko" href="../ko/book.html">
+<link rel="alternate" hreflang="en" href="../en/book.html">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="index.html">Flare Dive × cheers<small>오키나와 기노완 보트 스노클링·체험다이빙</small></a>
+    <nav class="nav">
+      <a class="hide-sm" href="index.html">홈</a>
+      <a class="hide-sm" href="snorkeling.html">스노클링</a>
+      <a class="hide-sm" href="diving.html">체험다이빙</a>
+      <a class="hide-sm" href="faq.html">자주 묻는 질문</a>
+      <a class="hide-sm" href="terms.html">규정</a>
+      <a class="btn" style="padding:7px 14px;font-size:.88rem" href="book.html">예약하기</a>
+      <a class="lang-switch" href="../en/book.html">English</a>
+    </nav>
+  </div>
+</header>
+<main>
+<div class="wrap" style="max-width:720px">
+  <h1 style="margin-top:32px">예약하기</h1>
+  <p>투어일 3일 전(일본 시간 기준)까지 예약할 수 있습니다. 예약 정보를 입력하고 동의 항목을 확인하시면 Square 결제 페이지로 이동하며, 결제가 끝나면 예약이 확정됩니다.</p>
+  <p class="note">1명 예약은 받지 않습니다. 6명 이상 단체는 <a data-contact-email href="#"></a>로 문의해 주십시오.</p>
+
+  <form id="booking-form" novalidate>
+    <fieldset>
+      <legend>투어</legend>
+      <div class="field">
+        <label for="product">상품</label>
+        <select id="product" name="product" required>
+          <option value="snorkel">보트 스노클링 (6,800엔 / 1인, 6~60세)</option>
+          <option value="diving">보트 체험다이빙 (11,800엔 / 1인, 12~55세)</option>
+        </select>
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label for="date">날짜</label>
+          <input type="date" id="date" name="date" required>
+        </div>
+        <div class="field">
+          <label for="time">집합 시간</label>
+          <select id="time" name="time" required></select>
+        </div>
+      </div>
+      <div class="field">
+        <label for="people">인원 <span class="hint">(2~5명)</span></label>
+        <select id="people" name="people" required></select>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>대표자 연락처</legend>
+      <div class="field">
+        <label for="lead_name">대표자 이름</label>
+        <input type="text" id="lead_name" name="lead_name" required autocomplete="name">
+      </div>
+      <div class="field">
+        <label for="email">이메일 <span class="hint">예약 확정 메일과 전날 저녁 기상 연락을 이 주소로 보냅니다</span></label>
+        <input type="email" id="email" name="email" required autocomplete="email">
+      </div>
+      <div class="field">
+        <label for="phone">휴대전화 번호 <span class="hint">국가 번호 포함 (예: +82 10-1234-5678)</span></label>
+        <input type="tel" id="phone" name="phone" required autocomplete="tel">
+      </div>
+      <div class="field">
+        <label for="messenger">메신저 ID <span class="hint">(선택) 카카오톡, LINE, WhatsApp 등</span></label>
+        <input type="text" id="messenger" name="messenger">
+      </div>
+    </fieldset>
+
+    <h2 style="margin-top:8px">참가자 정보</h2>
+    <p class="note">장비 준비와 보험 가입에 쓰입니다. 대표자를 포함해 참가자 모두의 정보를 입력해 주십시오.</p>
+    <div id="participants"></div>
+
+    <div class="field">
+      <label for="note">요청 사항 <span class="hint">(선택)</span></label>
+      <textarea id="note" name="note" rows="3"></textarea>
+    </div>
+
+    <div style="position:absolute;left:-9999px" aria-hidden="true">
+      <label>Website <input type="text" name="website" tabindex="-1" autocomplete="off"></label>
+    </div>
+
+    <div class="warn">
+      <strong>건강·음주 문제로 현장에서 참가할 수 없게 되면 환불되지 않습니다</strong>
+      당일 건강 상태나 음주로 인해 현장에서 강사가 참가를 거절한 경우, 요금은 환불되지 않습니다. 결제 전에 <a href="terms.html#conditions">참가 조건</a>을 반드시 확인해 주십시오.
+    </div>
+
+    <div class="roles-box">판매·결제·고객 문의 창구는 <strong>Flare Dive</strong>이고, 투어 진행·현장 안전 관리·보험은 <strong>Dive Shop cheers</strong>가 맡습니다.</div>
+
+    <label class="check"><input type="checkbox" name="consent_health" data-consent> <span>참가자 전원이 <a href="terms.html#conditions" target="_blank">참가 조건</a>을 확인했으며, 해당하는 건강 문제가 없고 투어 당일 음주하지 않습니다.</span></label>
+    <label class="check"><input type="checkbox" name="consent_norefund" data-consent> <span>건강·음주 문제로 현장에서 참가가 거절되면 환불되지 않는다는 데 동의합니다.</span></label>
+    <label class="check"><input type="checkbox" name="consent_terms" data-consent> <span>판매는 Flare Dive, 진행은 Dive Shop cheers가 맡는다는 점을 확인했으며, <a href="terms.html#cancel" target="_blank">취소·환불 규정</a>과 <a href="terms.html#privacy" target="_blank">개인정보처리방침</a>에 동의합니다.</span></label>
+
+    <div class="total" id="total"></div>
+    <button type="submit" class="btn block" id="submit-btn" disabled>결제 페이지로 이동</button>
+    <div id="form-status" class="form-status" role="status"></div>
+    <p class="note">결제는 Square의 보안 결제 페이지에서 이루어지며, Flare Dive는 카드 번호를 보관하지 않습니다.</p>
+  </form>
+</div>
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <p>판매·결제·고객 문의 창구는 <strong>Flare Dive</strong>이고, 투어 진행·현장 안전 관리·보험은 <strong>Dive Shop cheers</strong>가 맡습니다.</p>
+    <p>문의: <a data-contact-email href="#"></a></p>
+    <div class="links">
+      <a href="terms.html#cancel">취소·환불 규정</a>
+      <a href="terms.html#conditions">참가 조건</a>
+      <a href="terms.html#tokusho">특정상거래법 표기</a>
+      <a href="terms.html#privacy">개인정보처리방침</a>
+    </div>
+    <p style="margin-top:12px">© Flare Dive</p>
+  </div>
+</footer>
+<script src="../assets/config.js"></script>
+<script src="../assets/app.js"></script>
+</body>
+</html>
