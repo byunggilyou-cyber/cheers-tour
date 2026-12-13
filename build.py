@@ -44,7 +44,7 @@ LAYOUT = """<!DOCTYPE html>
 <meta name="description" content="{brand_sub}">
 <meta property="og:title" content="{title}">
 <meta property="og:description" content="{brand_sub}">
-<meta property="og:image" content="https://byunggilyou-cyber.github.io/cheers-tour/assets/img/hero.jpg">
+<meta property="og:image" content="https://byunggilyou-cyber.github.io/cheers-tour/assets/img/hero-wide.jpg">
 <link rel="alternate" hreflang="{lang}" href="../{lang}/{page}">
 <link rel="alternate" hreflang="{other}" href="../{other}/{page}">
 <link rel="stylesheet" href="../assets/style.css">
