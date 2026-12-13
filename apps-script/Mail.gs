@@ -4,9 +4,9 @@
  */
 
 var MEETING = {
-  place: { ko: '기노완 마린지원센터 주차장 (기노완 마리나)', en: 'Ginowan Marine Support Center parking lot (Ginowan Marina)', ja: '宜野湾マリン支援センター駐車場（宜野湾マリーナ）' },
-  address: '〒901-2224 沖縄県宜野湾市真志喜4-4-1',
-  map: 'https://www.google.com/maps/search/?api=1&query=%E5%AE%9C%E9%87%8E%E6%B9%BE%E3%83%9E%E3%83%AA%E3%83%BC%E3%83%8A'
+  place: { ko: '기노완 마린지원센터 주차장', en: 'Ginowan Marine Support Center parking lot', ja: '宜野湾マリン支援センター駐車場' },
+  address: '〒901-2223 沖縄県宜野湾市大山7-10-27',
+  map: 'https://www.google.com/maps/search/?api=1&query=%E5%AE%9C%E9%87%8E%E6%B9%BE%E3%83%9E%E3%83%AA%E3%83%B3%E6%94%AF%E6%8F%B4%E3%82%BB%E3%83%B3%E3%82%BF%E3%83%BC'
 };
 
 var ROLES = {
@@ -34,7 +34,7 @@ var L = {
     guideBody: '당일 흐름, 준비물, 장비 사용법을 정리했습니다. 동행자에게도 아래 버튼으로 공유해 주십시오. 메일을 그대로 전달하셔도 됩니다.',
     guideBtn: '안내 페이지 열기',
     shareLine: 'LINE으로 공유', shareWa: 'WhatsApp으로 공유',
-    bring: '준비물: 수영복, 수건, 샌들 (멀미가 걱정되시면 멀미약)',
+    bring: '준비물: 수영복, 수건, 갈아입을 옷, 샌들 (멀미가 걱정되시면 멀미약)',
     weather: '투어 전날 저녁에 기상 상황에 따른 진행 여부와 장소 변경 여부를 예약 시 입력하신 이메일로 알려 드립니다. 메일이 보이지 않으면 스팸함도 확인해 주십시오. 기상 악화로 투어가 중지되면 전액 환불합니다.',
     cancelTitle: '취소 수수료',
     cancel: '3일 전까지 무료 / 2일 전 50% / 1일 전 70% / 당일·연락 없는 불참 100%. 취소는 메일에 답장해 알려 주십시오.',
@@ -62,7 +62,7 @@ var L = {
     guideBody: 'It covers the schedule, what to bring and how to use the equipment. Please share it with your group using the buttons below, or simply forward this email.',
     guideBtn: 'Open the guide',
     shareLine: 'Share on LINE', shareWa: 'Share on WhatsApp',
-    bring: 'What to bring: swimwear, towel, sandals (and motion-sickness medicine if you need it)',
+    bring: 'What to bring: swimwear, towel, a change of clothes, sandals (and motion-sickness medicine if you need it)',
     weather: 'On the evening before the tour, we will email this address to confirm whether the tour goes ahead and whether the location changes due to weather. Please check your spam folder too. If the tour is cancelled due to bad weather, you will receive a full refund.',
     cancelTitle: 'Cancellation fees',
     cancel: 'Free up to 3 days before / 2 days before: 50% / 1 day before: 70% / On the day or no-show: 100%. To cancel, please reply to this email.',
