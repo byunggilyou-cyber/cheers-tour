@@ -108,9 +108,20 @@
   });
 
   // people options
-  for (var i = CFG.MIN_PEOPLE; i <= CFG.MAX_PEOPLE; i++) {
-    var o = document.createElement("option"); o.value = i; o.textContent = i; peopleSel.appendChild(o);
+  function fillPeople() {
+    var p = CFG.PRODUCTS[productSel.value] || {};
+    var max = p.maxPeople || CFG.MAX_PEOPLE;
+    var cur = parseInt(peopleSel.value, 10) || CFG.MIN_PEOPLE;
+    peopleSel.innerHTML = "";
+    for (var i = CFG.MIN_PEOPLE; i <= max; i++) {
+      var o = document.createElement("option"); o.value = i; o.textContent = i; peopleSel.appendChild(o);
+    }
+    peopleSel.value = String(Math.min(cur, max));
+    var hint = form.querySelector("[data-people-hint]");
+    if (hint) var en = document.documentElement.lang === "en";
+    hint.textContent = "(" + CFG.MIN_PEOPLE + (en ? "–" : "~") + max + (en ? ")" : "명)");
   }
+  fillPeople();
 
   // earliest date in Japan time
   function jstToday() {
@@ -190,7 +201,7 @@
   }
   function updateSubmit() { submitBtn.disabled = !allConsented(); }
 
-  productSel.addEventListener("change", function () { updateAgeHints(); updateTotal(); });
+  productSel.addEventListener("change", function () { fillPeople(); renderParticipants(); updateAgeHints(); updateTotal(); });
   peopleSel.addEventListener("change", renderParticipants);
   consents.forEach(function (c) { c.addEventListener("change", updateSubmit); });
   renderParticipants();

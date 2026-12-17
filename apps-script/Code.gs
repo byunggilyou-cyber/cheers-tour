@@ -14,13 +14,13 @@
  */
 
 var PRODUCTS = {
-  snorkel: { price: 6800, cheers: 4760, minAge: 6, maxAge: 60, guide: 'guide-snorkeling.html',
+  snorkel: { price: 6800, cheers: 4760, minAge: 6, maxAge: 60, maxPeople: 9, guide: 'guide-snorkeling.html',
              name: { ko: '보트 스노클링', en: 'Boat Snorkeling', ja: 'ボートシュノーケル' } },
-  diving:  { price: 11800, cheers: 8260, minAge: 12, maxAge: 55, guide: 'guide-diving.html',
+  diving:  { price: 11800, cheers: 8260, minAge: 12, maxAge: 55, maxPeople: 5, guide: 'guide-diving.html',
              name: { ko: '보트 체험다이빙', en: 'Boat Discover Scuba Diving', ja: 'ボート体験ダイビング' } }
 };
 var TIMES = ['08:00', '10:00', '12:00', '14:00'];
-var MIN_PEOPLE = 2, MAX_PEOPLE = 5, LEAD_DAYS = 3;
+var MIN_PEOPLE = 2, LEAD_DAYS = 3; // 최대 인원은 상품별 maxPeople
 var TZ = 'Asia/Tokyo';
 var SHEET_NAME = 'bookings';
 var SQUARE_VERSION = '2025-10-16';
@@ -134,7 +134,7 @@ function validate_(d) {
   if (d.date < addDays_(jstToday_(), LEAD_DAYS)) throw new Error('booking closes ' + LEAD_DAYS + ' days before the tour');
   if (TIMES.indexOf(d.time) < 0) throw new Error('invalid time');
   var n = Number(d.people);
-  if (!(n >= MIN_PEOPLE && n <= MAX_PEOPLE)) throw new Error('people must be ' + MIN_PEOPLE + '-' + MAX_PEOPLE);
+  if (!(n >= MIN_PEOPLE && n <= p.maxPeople)) throw new Error('people must be ' + MIN_PEOPLE + '-' + p.maxPeople);
   if (!d.participants || d.participants.length !== n) throw new Error('participants mismatch');
   d.participants.forEach(function (x, i) {
     if (!x.name) throw new Error('participant ' + (i + 1) + ': name');

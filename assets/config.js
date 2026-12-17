@@ -7,10 +7,10 @@ window.SITE_CONFIG = {
   // 예약 마감: 투어일 기준 며칠 전까지 (일본 시간)
   BOOKING_LEAD_DAYS: 3,
   MIN_PEOPLE: 2,
-  MAX_PEOPLE: 5,
+  MAX_PEOPLE: 9, // 상품별 상한은 PRODUCTS.maxPeople
   TIMES: ["08:00", "10:00", "12:00", "14:00"],
   PRODUCTS: {
-    snorkel: { price: 6800, minAge: 6, maxAge: 60, name: { ko: "보트 스노클링", en: "Boat Snorkeling" } },
-    diving:  { price: 11800, minAge: 12, maxAge: 55, name: { ko: "보트 체험다이빙", en: "Boat Discover Scuba Diving" } }
+    snorkel: { price: 6800, minAge: 6, maxAge: 60, maxPeople: 9, name: { ko: "보트 스노클링", en: "Boat Snorkeling" } },
+    diving:  { price: 11800, minAge: 12, maxAge: 55, maxPeople: 5, name: { ko: "보트 체험다이빙", en: "Boat Discover Scuba Diving" } }
   }
 };
