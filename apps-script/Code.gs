@@ -7,6 +7,8 @@
  *     손님 확정 메일 + cheers 알림 메일을 보낸다
  *  3. dailyJobs (매일 오전): 2일 전 리마인드, 다음 날 후기 요청
  *  4. onStatusEdit (시트 편집): 상태를 '변경'·'취소'·'기상중지'로 바꾸면 cheers에 다시 알린다
+ *  6. TimeTree (TIMETREE_EMAIL 등을 넣은 경우): 같은 시점에 cheers 공유 TimeTree에도
+ *     일정을 만들고 고치고 지운다. 실패하면 FLARE_EMAIL로 '수동 입력 필요' 메일을 보낸다 (TimeTree.gs)
  *  5. 공유 캘린더 (CALENDAR_ID를 넣은 경우): 확정되면 일정을 만들고, 변경되면 고치고,
  *     취소·기상중지되면 지운다. cheers는 이 캘린더를 구독해 날짜별 예약을 본다
  *
@@ -32,7 +34,7 @@ var COLUMNS = [
   'bookingId', 'createdAt', 'status', 'lang', 'product', 'date', 'time', 'people',
   'unitPrice', 'total', 'cheersUnit', 'cheersTotal', 'leadName', 'email', 'phone', 'messenger',
   'participants', 'note', 'paymentLinkId', 'orderId', 'checkoutUrl', 'paidAt',
-  'confirmMailAt', 'cheersNotifiedAt', 'reminderAt', 'reviewAt', 'memo', 'calendarEventId'
+  'confirmMailAt', 'cheersNotifiedAt', 'reminderAt', 'reviewAt', 'memo', 'calendarEventId', 'timetreeEventId', 'timetreeStatus'
 ];
 var TOUR_MINUTES = 165; // 집합부터 해산까지 약 2시간 45분
 
@@ -67,7 +69,7 @@ function setup() {
   st.clear();
   st.getRange('A1').setValue('월별 정산 (상태가 진행완료인 예약만 집계)');
   st.getRange('A2').setFormula(
-    '=QUERY(bookings!A:AB,"select year(F)*100+month(F)+1, E, sum(H), sum(L) where C = \'' + STATUS.DONE +
+    '=QUERY(bookings!A:AD,"select year(F)*100+month(F)+1, E, sum(H), sum(L) where C = \'' + STATUS.DONE +
     '\' group by year(F)*100+month(F)+1, E label year(F)*100+month(F)+1 \'연월(YYYYMM)\', sum(H) \'인원\', sum(L) \'cheers 지급액(엔)\'",1)');
 
   // 트리거
@@ -286,6 +288,7 @@ function processPending_(r) {
     sendCheersNotice_(r, 'new');
     setCell_(r._row, 'cheersNotifiedAt', now_());
     syncCalendar_(r);
+    syncTimeTree_(r);
     return;
   }
   // 48시간 지나도 결제되지 않으면 만료 처리 (결제 링크는 Square에서 삭제)
@@ -329,6 +332,7 @@ function onStatusEdit(e) {
   sendCheersNotice_(r, v === STATUS.CHANGED ? 'changed' : 'cancelled');
   setCell_(r._row, 'cheersNotifiedAt', now_());
   syncCalendar_(r);
+  syncTimeTree_(r);
 }
 
 // ---------- 공유 캘린더 ----------

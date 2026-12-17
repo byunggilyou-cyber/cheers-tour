@@ -24,7 +24,7 @@ Flare Dive가 판매하고 Dive Shop cheers가 진행하는 기노완 보트 스
 
 ### 2. 구글 시트와 Apps Script
 1. Flare Dive 구글 계정으로 새 구글 시트를 만든다.
-2. 확장 프로그램 > Apps Script에서 `apps-script/` 의 `Code.gs`, `Mail.gs`, `appsscript.json` 내용을 붙여 넣는다.
+2. 확장 프로그램 > Apps Script에서 `apps-script/` 의 `Code.gs`, `Mail.gs`, `TimeTree.gs`, `appsscript.json` 내용을 붙여 넣는다.
 3. 프로젝트 설정 > 스크립트 속성에 아래 값을 넣는다.
 
 | 속성 | 값 |
@@ -38,6 +38,8 @@ Flare Dive가 판매하고 Dive Shop cheers가 진행하는 기노완 보트 스
 | `CHEERS_EMAIL` | 예약 알림을 받을 cheers 이메일 |
 | `SENDER_NAME` | 보내는 사람 이름 (기본값 Flare Dive) |
 | `REVIEW_URL` | (선택) 후기 링크. 비우면 후기 요청 메일을 보내지 않는다 |
+| `TIMETREE_EMAIL` / `TIMETREE_PASSWORD` | (선택) 연동 전용 TimeTree 계정. 아래 4번 참고 |
+| `TIMETREE_CALENDAR_ID` | (선택) cheers 공유 TimeTree 캘린더 ID. `listTimeTreeCalendars`로 확인 |
 | `CALENDAR_ID` | (선택) cheers와 공유할 구글 캘린더 ID. 비우면 캘린더에 일정을 만들지 않는다 |
 
 4. 편집기에서 `setup` 을 한 번 실행한다. 시트 머리글, 정산 시트, 트리거(5분마다 결제 확인, 매일 9시 리마인드·후기, 상태 변경 알림)가 만들어진다.
@@ -51,7 +53,18 @@ Flare Dive가 판매하고 Dive Shop cheers가 진행하는 기노완 보트 스
 
 확정되면 일정(상품·인원·집합 시간, 설명에 참가자 신장·체중·발 사이즈·안경)이 생기고, 상태를 변경으로 바꾸면 날짜·시간이 고쳐지고, 취소·기상중지로 바꾸면 일정이 지워진다. 날짜나 시간을 바꿀 때는 date·time 칸을 먼저 고친 뒤 상태를 변경으로 바꾼다.
 
-### 4. GitHub Pages
+### 4. cheers 공유 TimeTree 자동 반영 (선택, 비공식)
+TimeTree 공식 API는 2023년 12월에 끝났다. `TimeTree.gs`는 TimeTree 웹 버전의 내부 API를 쓰므로 예고 없이 멈출 수 있고, 계정이 정지될 위험이 있다. 원본은 시트와 구글 캘린더이며 TimeTree는 사본이다.
+
+1. 연동 전용 TimeTree 계정을 **이메일로** 새로 만든다(구글·애플 로그인 계정은 쓸 수 없다). 이름은 예: Flare Dive 予約システム.
+2. cheers에 그 계정을 공유 캘린더 멤버로 초대해 달라고 요청하고, 초대를 수락한다.
+3. 스크립트 속성에 `TIMETREE_EMAIL`, `TIMETREE_PASSWORD`를 넣는다. 저장소·채팅·메일에는 적지 않는다.
+4. 편집기에서 `listTimeTreeCalendars`를 실행해 로그에 나온 cheers 캘린더 ID를 `TIMETREE_CALENDAR_ID`에 넣는다.
+5. `checkTimeTree`로 로그인·접근을 확인하고, `testTimeTree`로 테스트 일정 생성→1시간 이동→삭제를 확인한다(약 1분, cheers 캘린더에 잠깐 보인다).
+
+확정·변경·취소·기상중지 때 TimeTree 일정이 함께 바뀐다. 실패하면 FLARE_EMAIL로 '[TimeTree 수동 입력 필요]' 메일이 가고 `timetreeStatus` 칸에 오류가 남는다. 손으로 고친 뒤에는 `retryTimeTree`로 다시 맞출 수 있다. TimeTree 화면에서 직접 고친 내용은 다음 자동 수정 때 덮어써진다.
+
+### 5. GitHub Pages
 저장소 Settings > Pages에서 Branch를 `main` / `(root)` 로 지정한다.
 
 ## 운영
