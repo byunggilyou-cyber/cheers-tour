@@ -34,23 +34,43 @@ function ttCookie_(resp) {
   return '';
 }
 
-function ttLogin_() {
-  var resp = UrlFetchApp.fetch(TT_API + '/auth/email/signin', {
-    method: 'put', contentType: 'application/json', muteHttpExceptions: true, followRedirects: false,
-    headers: { 'X-Timetreea': TT_AGENT },
-    payload: JSON.stringify({ uid: prop_('TIMETREE_EMAIL'), password: prop_('TIMETREE_PASSWORD'),
-                              uuid: Utilities.getUuid().replace(/-/g, '') })
-  });
-  if (resp.getResponseCode() !== 200) throw new Error('TimeTree 로그인 실패 (' + resp.getResponseCode() + ')');
-  var sid = ttCookie_(resp);
-  if (!sid) throw new Error('TimeTree 로그인 응답에 세션이 없다');
-  var html = UrlFetchApp.fetch(TT_WEB + '/calendars', {
-    muteHttpExceptions: true, headers: { 'X-Timetreea': TT_AGENT, Cookie: '_session_id=' + sid }
-  }).getContentText();
+function ttCsrf_(html) {
   var m = /<meta[^>]+name="csrf-token"[^>]+content="([^"]+)"/.exec(html) ||
           /<meta[^>]+content="([^"]+)"[^>]+name="csrf-token"/.exec(html);
-  if (!m) throw new Error('TimeTree CSRF 토큰을 찾지 못했다');
-  var s = { sid: sid, csrf: m[1] };
+  return m ? m[1] : '';
+}
+
+// TimeTree 웹과 같은 순서로 로그인한다.
+// 1) 로그인 화면을 열어 임시 세션 쿠키와 CSRF 토큰을 받는다.
+// 2) 그 쿠키·토큰으로 PUT /api/v1/auth/email/signin 을 보낸다.
+// 3) 새 세션으로 /calendars 를 열어 로그인 후 CSRF 토큰을 받는다.
+function ttLogin_() {
+  var pre = UrlFetchApp.fetch(TT_WEB + '/signin', { muteHttpExceptions: true, followRedirects: false });
+  var preSid = ttCookie_(pre);
+  var preCsrf = ttCsrf_(pre.getContentText());
+  var headers = { 'X-TimeTreeA': TT_AGENT, 'Accept': 'application/json' };
+  if (preSid) headers.Cookie = '_session_id=' + preSid;
+  if (preCsrf) headers['X-CSRF-Token'] = preCsrf;
+  var resp = UrlFetchApp.fetch(TT_API + '/auth/email/signin', {
+    method: 'put', contentType: 'application/json', muteHttpExceptions: true, followRedirects: false,
+    headers: headers,
+    payload: JSON.stringify({ uid: prop_('TIMETREE_EMAIL'), password: prop_('TIMETREE_PASSWORD'),
+                              uuid: Utilities.getUuid().replace(/-/g, ''), timezone: TZ })
+  });
+  if (resp.getResponseCode() !== 200) {
+    throw new Error('TimeTree 로그인 실패 (' + resp.getResponseCode() + ') ' +
+                    String(resp.getContentText()).slice(0, 300) +
+                    ' [pre: ' + pre.getResponseCode() + ', cookie ' + (preSid ? 'O' : 'X') + ', csrf ' + (preCsrf ? 'O' : 'X') + ']');
+  }
+  var sid = ttCookie_(resp) || preSid;
+  if (!sid) throw new Error('TimeTree 로그인 응답에 세션이 없다');
+  var page = UrlFetchApp.fetch(TT_WEB + '/calendars', {
+    muteHttpExceptions: true, followRedirects: false, headers: { Cookie: '_session_id=' + sid }
+  });
+  sid = ttCookie_(page) || sid;
+  var csrf = ttCsrf_(page.getContentText());
+  if (!csrf) throw new Error('TimeTree CSRF 토큰을 찾지 못했다 (' + page.getResponseCode() + ')');
+  var s = { sid: sid, csrf: csrf };
   CacheService.getScriptCache().put('tt_session', JSON.stringify(s), 6 * 3600);
   return s;
 }
@@ -67,12 +87,12 @@ function ttRequest_(method, path, body) {
   for (var attempt = 0; attempt < 2; attempt++) {
     var s = ttSession_(attempt > 0);
     var opt = { method: method, muteHttpExceptions: true,
-                headers: { 'X-Timetreea': TT_AGENT, Cookie: '_session_id=' + s.sid, 'X-CSRF-Token': s.csrf } };
+                headers: { 'X-TimeTreeA': TT_AGENT, 'Accept': 'application/json', Cookie: '_session_id=' + s.sid, 'X-CSRF-Token': s.csrf } };
     if (body) { opt.contentType = 'application/json'; opt.payload = JSON.stringify(body); }
     var resp = UrlFetchApp.fetch(TT_API + path, opt);
     var code = resp.getResponseCode();
     if ((code === 401 || code === 422) && attempt === 0) continue; // 세션·CSRF 갱신 후 한 번 더
-    if (code < 200 || code >= 300) throw new Error('TimeTree ' + method.toUpperCase() + ' ' + path + ' → ' + code);
+    if (code < 200 || code >= 300) throw new Error('TimeTree ' + method.toUpperCase() + ' ' + path + ' → ' + code + ' ' + String(resp.getContentText()).slice(0, 200));
     var text = resp.getContentText();
     return text ? JSON.parse(text) : {};
   }
