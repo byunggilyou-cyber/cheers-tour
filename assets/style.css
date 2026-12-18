@@ -49,7 +49,7 @@ p { margin: 0 0 1em; }
 @media (max-width: 640px) { .nav .hide-sm { display: none; } }
 
 /* Hero: 사진을 그대로 넓게 보여 준다 (어두운 덮개 없음) */
-.hero { position: relative; min-height: clamp(420px, 74vh, 700px); background: #8fcbe2 url(img/hero-wide.jpg) center 42% / cover no-repeat;
+.hero { position: relative; min-height: clamp(420px, 74vh, 700px); background: #8fcbe2 url(img/sea-beach.jpg) center 40% / cover no-repeat;
         color: #fff; display: flex; align-items: flex-start; padding: clamp(40px, 9vh, 96px) 0 40px; }
 .hero .wrap { width: 100%; }
 .hero h1 { font-size: clamp(1.8rem, 5vw, 3rem); font-weight: 800; letter-spacing: -.01em; max-width: 720px;
