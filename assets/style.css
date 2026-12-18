@@ -117,6 +117,7 @@ legend { font-weight: 700; padding: 0 6px; color: var(--sea-dark); }
 .total { font-size: 1.2rem; font-weight: 800; color: var(--sea-dark); margin: 12px 0; }
 .error { color: #b3261e; font-size: .9rem; margin-top: 6px; }
 .form-status { margin-top: 12px; font-weight: 600; }
+.closed-note { color: #b3261e; margin: -4px 0 8px; min-height: 0; }
 
 /* Share */
 .share-bar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; border: 1px dashed var(--lagoon); border-radius: var(--radius); padding: 12px 14px; margin: 16px 0; background: #f2fbfc; }

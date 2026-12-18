@@ -206,3 +206,148 @@ function retryTimeTree() {
     if (active && (st === '' || st.indexOf('오류') === 0)) syncTimeTree_(r);
   });
 }
+
+// ---------- 휴무일 읽기 ----------
+// cheers가 같은 TimeTree 캘린더에 제목에 「休み」「中止」 등이 들어간 일정을 넣으면 그 시간대 예약을 받지 않는다.
+//  - 하루 종일 일정: 그날의 모든 시간대를 닫는다.
+//  - 시간이 있는 일정: 투어 시간(집합~해산)과 겹치는 시간대만 닫는다.
+//  - 우리 계정이 만든 예약 일정은 제외한다. 반복 일정은 첫 회만 본다.
+// 결과는 { 'YYYY-MM-DD': ['08:00', ...] } 형태로 스크립트 속성 TT_CLOSED에 저장한다.
+// TimeTree를 읽지 못하면 마지막으로 저장한 값을 쓰고, Flare에 알린다(6시간에 한 번).
+// 키워드는 스크립트 속성 CLOSED_KEYWORDS(쉼표 구분)로 바꿀 수 있다.
+
+var CLOSED_KEYWORDS_DEFAULT = ['休み', '中止', '休業', '定休', '欠航', '催行なし', '貸切'];
+
+function closedKeywords_() {
+  var v = prop_('CLOSED_KEYWORDS', '');
+  return v ? v.split(',').map(function (s) { return s.trim(); }).filter(String) : CLOSED_KEYWORDS_DEFAULT;
+}
+
+function ttEvents_(cal) {
+  var events = [];
+  var data = ttRequest_('get', '/calendar/' + cal + '/events/sync');
+  for (var guard = 0; guard < 50; guard++) {
+    events = events.concat(data.events || []);
+    if (!data.chunk || !data.since) break;
+    data = ttRequest_('get', '/calendar/' + cal + '/events/sync?since=' + data.since);
+  }
+  return events;
+}
+
+function ymd_(ms, tz) { return Utilities.formatDate(new Date(ms), tz, 'yyyy-MM-dd'); }
+
+// TimeTree 일정 목록 → 휴무 시간대 맵 (순수 함수, 테스트용으로 분리)
+function closedFromEvents_(events, ownUserId, keywords, today) {
+  var out = {};
+  function close(date, time) {
+    if (date < today) return;
+    out[date] = out[date] || [];
+    if (out[date].indexOf(time) < 0) out[date].push(time);
+  }
+  events.forEach(function (ev) {
+    if (!ev || ev.deactivated_at) return;
+    if (ownUserId && Number(ev.author_id) === Number(ownUserId)) return;
+    var title = String(ev.title || '');
+    if (!keywords.some(function (k) { return title.indexOf(k) >= 0; })) return;
+    var start = Number(ev.start_at), end = Number(ev.end_at);
+    if (!(start > 0)) return;
+    if (!(end >= start)) end = start;
+    if (ev.all_day) {
+      // 하루 종일 일정은 UTC 자정 기준 날짜로 온다. 끝이 정확히 자정이면 그날은 포함하지 않는다.
+      var first = ymd_(start, 'UTC');
+      var last = ymd_(end, 'UTC');
+      if (end > start && end % 86400000 === 0) last = ymd_(end - 1, 'UTC');
+      for (var d = first, n = 0; d <= last && n < 400; d = addDays_(d, 1), n++) {
+        TIMES.forEach(function (t) { close(d, t); });
+      }
+      return;
+    }
+    var d0 = ymd_(start, TZ), d1 = ymd_(end, TZ);
+    for (var day = d0, m = 0; day <= d1 && m < 400; day = addDays_(day, 1), m++) {
+      TIMES.forEach(function (t) {
+        var s = new Date(day + 'T' + t + ':00+09:00').getTime();
+        var e = s + TOUR_MINUTES * 60000;
+        if (start < e && end > s) close(day, t);
+      });
+    }
+  });
+  Object.keys(out).forEach(function (k) { out[k].sort(); });
+  return out;
+}
+
+// TimeTree에서 휴무일을 읽어 저장한다. 시간 트리거로 30분마다 실행한다.
+function refreshClosed() {
+  if (!ttEnabled_()) return {};
+  var props = PropertiesService.getScriptProperties();
+  try {
+    var cal = encodeURIComponent(prop_('TIMETREE_CALENDAR_ID'));
+    var closed = closedFromEvents_(ttEvents_(cal), ttUserId_(), closedKeywords_(), jstToday_());
+    props.setProperty('TT_CLOSED', JSON.stringify(closed));
+    props.setProperty('TT_CLOSED_AT', now_());
+    CacheService.getScriptCache().put('tt_closed', JSON.stringify(closed), 600);
+    checkClosedConflicts_(closed);
+    return closed;
+  } catch (err) {
+    console.error('휴무일 읽기 실패: ' + err);
+    var cache = CacheService.getScriptCache();
+    if (!cache.get('tt_closed_alert')) {
+      cache.put('tt_closed_alert', '1', 6 * 3600);
+      MailApp.sendEmail({ to: prop_('FLARE_EMAIL'), subject: '[TimeTree 휴무일 읽기 실패]',
+        body: 'TimeTree에서 휴무일을 읽지 못했습니다. 마지막으로 읽은 휴무일(' + prop_('TT_CLOSED_AT', '없음') + ')을 기준으로 예약을 받고 있습니다.\n' +
+              '그 뒤에 cheers가 추가한 휴무일은 반영되지 않았을 수 있습니다. 편집기에서 checkTimeTree를 실행해 확인해 주십시오.\n\n오류: ' + String(err.message || err),
+        name: prop_('SENDER_NAME', 'Flare Dive') });
+    }
+    return closedStored_();
+  }
+}
+
+function closedStored_() {
+  try { return JSON.parse(prop_('TT_CLOSED', '{}')); } catch (e) { return {}; }
+}
+
+// 예약 폼과 서버 검증이 쓰는 휴무 맵. 10분 캐시 → 없으면 TimeTree를 읽는다.
+function closedSlots_() {
+  if (!ttEnabled_()) return {};
+  var c = CacheService.getScriptCache().get('tt_closed');
+  if (c) return JSON.parse(c);
+  return refreshClosed();
+}
+
+function isClosed_(date, time) {
+  var list = closedSlots_()[date];
+  return !!(list && list.indexOf(time) >= 0);
+}
+
+// 이미 확정된 예약이 휴무 시간대에 걸리면 Flare에 한 번 알린다.
+function checkClosedConflicts_(closed) {
+  var props = PropertiesService.getScriptProperties();
+  var done = {};
+  try { done = JSON.parse(props.getProperty('TT_CONFLICT_NOTIFIED') || '{}'); } catch (e) {}
+  var changed = false;
+  rows_().forEach(function (r) {
+    var active = r.status === STATUS.CONFIRMED || r.status === STATUS.CHANGED;
+    var list = closed[r.date];
+    if (!active || !list || list.indexOf(r.time) < 0) return;
+    var key = r.bookingId + '|' + r.date + '|' + r.time;
+    if (done[key]) return;
+    MailApp.sendEmail({ to: prop_('FLARE_EMAIL'),
+      subject: '[확인 필요] 휴무 시간대에 예약 있음 ' + r.bookingId + ' ' + r.date + ' ' + r.time,
+      body: ['cheers TimeTree에 휴무 일정이 들어온 시간대에 확정된 예약이 있습니다.',
+             'cheers에 확인한 뒤 손님에게 연락해 주십시오(기상중지·날짜 변경 등).', '',
+             '예약번호: ' + r.bookingId, '상품: ' + PRODUCTS[r.product].name.ko,
+             '날짜·시간: ' + r.date + ' ' + r.time + ' 집합', '인원: ' + r.people + '명',
+             '대표자: ' + r.leadName].join('\n'),
+      name: prop_('SENDER_NAME', 'Flare Dive') });
+    done[key] = now_();
+    changed = true;
+  });
+  if (changed) props.setProperty('TT_CONFLICT_NOTIFIED', JSON.stringify(done));
+}
+
+// 편집기에서 실행: 지금 읽힌 휴무 시간대를 로그로 보여 준다.
+function showClosed() {
+  CacheService.getScriptCache().remove('tt_closed');
+  var closed = refreshClosed();
+  var keys = Object.keys(closed).sort();
+  console.log(keys.length ? keys.map(function (k) { return k + ' : ' + closed[k].join(', '); }).join('\n') : '휴무 시간대 없음');
+}

@@ -57,12 +57,14 @@ Flare Dive가 판매하고 Dive Shop cheers가 진행하는 기노완 보트 스
 TimeTree 공식 API는 2023년 12월에 끝났다. `TimeTree.gs`는 TimeTree 웹 버전의 내부 API를 쓰므로 예고 없이 멈출 수 있고, 계정이 정지될 위험이 있다. 원본은 시트와 구글 캘린더이며 TimeTree는 사본이다.
 
 1. 연동 전용 TimeTree 계정을 **이메일로** 새로 만든다(구글·애플 로그인 계정은 쓸 수 없다). 이름은 예: Flare Dive 予約システム.
-2. cheers에 그 계정을 공유 캘린더 멤버로 초대해 달라고 요청하고, 초대를 수락한다.
+2. 그 계정으로 예약 공유 캘린더를 만들고, 초대 링크를 cheers 스태프에게 보낸다. (현재: 「cheers × Flare Dive」)
 3. 스크립트 속성에 `TIMETREE_EMAIL`, `TIMETREE_PASSWORD`를 넣는다. 저장소·채팅·메일에는 적지 않는다.
 4. 편집기에서 `listTimeTreeCalendars`를 실행해 로그에 나온 cheers 캘린더 ID를 `TIMETREE_CALENDAR_ID`에 넣는다.
 5. `checkTimeTree`로 로그인·접근을 확인하고, `testTimeTree`로 테스트 일정 생성→1시간 이동→삭제를 확인한다(약 1분, cheers 캘린더에 잠깐 보인다).
 
 확정·변경·취소·기상중지 때 TimeTree 일정이 함께 바뀐다. 실패하면 FLARE_EMAIL로 '[TimeTree 수동 입력 필요]' 메일이 가고 `timetreeStatus` 칸에 오류가 남는다. 손으로 고친 뒤에는 `retryTimeTree`로 다시 맞출 수 있다. TimeTree 화면에서 직접 고친 내용은 다음 자동 수정 때 덮어써진다.
+
+**휴무일 읽기**: cheers가 같은 캘린더에 제목에 「休み」「中止」(또는 休業·定休·欠航·催行なし·貸切)가 들어간 일정을 넣으면, 예약 폼에서 그 시간대가 '마감'으로 바뀌고 서버도 결제 전에 막는다. 하루 종일 일정은 그날 전체, 시간이 있는 일정은 투어 시간(집합~해산)과 겹치는 시간대만 닫는다. 30분마다(`refreshClosed` 트리거) 읽고, 폼은 10분 캐시를 쓴다. 이미 확정된 예약이 휴무 시간대에 걸리면 FLARE_EMAIL로 '[확인 필요]' 메일이 한 번 간다. 읽기에 실패하면 마지막으로 읽은 휴무일로 막고 '[TimeTree 휴무일 읽기 실패]' 메일을 보낸다(6시간에 한 번). 키워드는 스크립트 속성 `CLOSED_KEYWORDS`(쉼표 구분)로 바꿀 수 있다. 편집기에서 `showClosed`를 실행하면 지금 읽힌 휴무 시간대가 로그에 나온다. 반복 일정은 첫 회만 본다. `setup`을 다시 실행해야 `refreshClosed` 트리거가 생긴다.
 
 ### 5. GitHub Pages
 저장소 Settings > Pages에서 Branch를 `main` / `(root)` 로 지정한다.

@@ -23,6 +23,9 @@
       sending: "예약 정보를 확인하고 있습니다. 잠시 후 결제 페이지로 이동합니다.",
       sendFail: "예약을 접수하지 못했습니다. 잠시 후 다시 시도하시거나 이메일로 문의해 주십시오.",
       notReady: "예약 시스템 준비 중입니다. 이메일로 문의해 주십시오.",
+      closedMark: "(마감)",
+      closedDay: "선택하신 날짜는 투어를 진행하지 않습니다. 다른 날짜를 골라 주십시오.",
+      closedSlot: "선택하신 날짜와 시간은 투어를 진행하지 않습니다. 다른 날짜나 시간을 골라 주십시오.",
       yen: "엔",
       total: "결제 금액"
     },
@@ -45,6 +48,9 @@
       sending: "Checking your booking. You will be taken to the payment page shortly.",
       sendFail: "We could not take your booking. Please try again later or contact us by email.",
       notReady: "Online booking is being prepared. Please contact us by email.",
+      closedMark: "(closed)",
+      closedDay: "No tour runs on the selected date. Please choose another date.",
+      closedSlot: "No tour runs on the selected date and time. Please choose another date or time.",
       yen: " JPY",
       total: "Total"
     }
@@ -118,8 +124,10 @@
     }
     peopleSel.value = String(Math.min(cur, max));
     var hint = form.querySelector("[data-people-hint]");
-    if (hint) var en = document.documentElement.lang === "en";
-    hint.textContent = "(" + CFG.MIN_PEOPLE + (en ? "–" : "~") + max + (en ? ")" : "명)");
+    if (hint) {
+      var en = document.documentElement.lang === "en";
+      hint.textContent = "(" + CFG.MIN_PEOPLE + (en ? "–" : "~") + max + (en ? ")" : "명)");
+    }
   }
   fillPeople();
 
@@ -131,6 +139,32 @@
   function iso(d) { return d.toISOString().slice(0, 10); }
   var minDate = jstToday(); minDate.setUTCDate(minDate.getUTCDate() + (CFG.BOOKING_LEAD_DAYS || 3));
   dateInput.min = iso(minDate);
+
+  // closed slots from cheers' TimeTree (via Apps Script)
+  var closed = {};
+  function applyClosed() {
+    var list = closed[dateInput.value] || [];
+    var open = 0;
+    Array.prototype.forEach.call(timeSel.options, function (o) {
+      var off = list.indexOf(o.value) >= 0;
+      o.disabled = off;
+      o.textContent = o.value + (off ? " " + T.closedMark : "");
+      if (!off) open++;
+    });
+    if (timeSel.selectedOptions[0] && timeSel.selectedOptions[0].disabled) {
+      var firstOpen = Array.prototype.filter.call(timeSel.options, function (o) { return !o.disabled; })[0];
+      timeSel.value = firstOpen ? firstOpen.value : "";
+    }
+    var note = form.querySelector("[data-closed-note]");
+    if (note) note.textContent = dateInput.value && open === 0 ? T.closedDay : "";
+  }
+  if (CFG.APPS_SCRIPT_URL) {
+    fetch(CFG.APPS_SCRIPT_URL + "?action=closed")
+      .then(function (r) { return r.json(); })
+      .then(function (res) { if (res && res.closed) { closed = res.closed; applyClosed(); } })
+      .catch(function () {});
+  }
+  dateInput.addEventListener("change", applyClosed);
 
   function product() { return CFG.PRODUCTS[productSel.value]; }
 
@@ -233,6 +267,7 @@
     statusEl.textContent = ""; statusEl.className = "form-status";
     if (!form.checkValidity()) { form.reportValidity(); return; }
     if (dateInput.value < dateInput.min) { statusEl.textContent = T.dateError; statusEl.classList.add("error"); return; }
+    if ((closed[dateInput.value] || []).indexOf(timeSel.value) >= 0 || !timeSel.value) { statusEl.textContent = T.closedSlot; statusEl.classList.add("error"); return; }
     if (!validateAges()) { statusEl.textContent = T.ageError(product().minAge, product().maxAge); statusEl.classList.add("error"); return; }
     if (!allConsented()) return;
     if (!CFG.APPS_SCRIPT_URL) { statusEl.textContent = T.notReady; statusEl.classList.add("error"); return; }
@@ -250,6 +285,9 @@
         throw new Error((res && res.error) || "unknown");
       })
       .catch(function (err) {
+        if (err && err.message === "closed") {
+          statusEl.textContent = T.closedSlot; statusEl.classList.add("error"); submitBtn.disabled = false; return;
+        }
         statusEl.textContent = T.sendFail + (err && err.message && err.message !== "unknown" ? " (" + err.message + ")" : "");
         statusEl.classList.add("error");
         submitBtn.disabled = false;

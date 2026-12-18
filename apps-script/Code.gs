@@ -76,6 +76,7 @@ function setup() {
   ScriptApp.getProjectTriggers().forEach(function (t) { ScriptApp.deleteTrigger(t); });
   ScriptApp.newTrigger('checkPayments').timeBased().everyMinutes(5).create();
   ScriptApp.newTrigger('dailyJobs').timeBased().atHour(9).everyDays(1).inTimezone(TZ).create();
+  ScriptApp.newTrigger('refreshClosed').timeBased().everyMinutes(30).create();
   ScriptApp.newTrigger('onStatusEdit').forSpreadsheet(ss).onEdit().create();
 }
 
@@ -111,6 +112,12 @@ function doGet(e) {
     var status = checkOne_(String(p.b));
     return json_({ ok: true, status: status });
   }
+  // 예약 폼이 휴무 시간대를 받아 간다: ?action=closed
+  if (p.action === 'closed') {
+    var closed = {};
+    try { closed = closedSlots_(); } catch (err) { closed = closedStored_(); }
+    return json_({ ok: true, closed: closed });
+  }
   return json_({ ok: true });
 }
 
@@ -135,6 +142,7 @@ function validate_(d) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(d.date)) throw new Error('invalid date');
   if (d.date < addDays_(jstToday_(), LEAD_DAYS)) throw new Error('booking closes ' + LEAD_DAYS + ' days before the tour');
   if (TIMES.indexOf(d.time) < 0) throw new Error('invalid time');
+  if (isClosed_(d.date, d.time)) throw new Error('closed');
   var n = Number(d.people);
   if (!(n >= MIN_PEOPLE && n <= p.maxPeople)) throw new Error('people must be ' + MIN_PEOPLE + '-' + p.maxPeople);
   if (!d.participants || d.participants.length !== n) throw new Error('participants mismatch');
