@@ -174,6 +174,8 @@ function sendReviewRequest_(r) {
 
 // cheers 알림 (일본어)
 function sendCheersNotice_(r, kind) {
+  // cheers 메일 주소가 비어 있으면 보내지 않는다 (예약 공유는 TimeTree가 맡는다).
+  if (!prop_('CHEERS_EMAIL', '')) return;
   var label = { 'new': '【新規予約】', changed: '【予約変更】', cancelled: '【予約取消】' }[kind] || '【お知らせ】';
   var p = PRODUCTS[r.product];
   var lines = [

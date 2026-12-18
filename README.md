@@ -35,7 +35,7 @@ Flare Dive가 판매하고 Dive Shop cheers가 진행하는 기노완 보트 스
 | `SQUARE_ENV` | `sandbox` (테스트) 또는 `production` |
 | `SITE_BASE_URL` | 예: `https://byunggilyou-cyber.github.io/cheers-tour` |
 | `FLARE_EMAIL` | 손님 답장·문의를 받을 Flare Dive 이메일 |
-| `CHEERS_EMAIL` | 예약 알림을 받을 cheers 이메일 |
+| `CHEERS_EMAIL` | (선택) 예약 알림 메일을 받을 cheers 이메일. 비우면 메일 없이 TimeTree로만 공유 |
 | `SENDER_NAME` | 보내는 사람 이름 (기본값 Flare Dive) |
 | `REVIEW_URL` | (선택) 후기 링크. 비우면 후기 요청 메일을 보내지 않는다 |
 | `TIMETREE_EMAIL` / `TIMETREE_PASSWORD` | (선택) 연동 전용 TimeTree 계정. 아래 4번 참고 |

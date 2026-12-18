@@ -293,8 +293,10 @@ function processPending_(r) {
     setCell_(r._row, 'paidAt', now_());
     sendConfirmation_(r);
     setCell_(r._row, 'confirmMailAt', now_());
-    sendCheersNotice_(r, 'new');
-    setCell_(r._row, 'cheersNotifiedAt', now_());
+    try {
+      sendCheersNotice_(r, 'new');
+      setCell_(r._row, 'cheersNotifiedAt', now_());
+    } catch (e) { console.error('cheers 알림 메일 실패 ' + r.bookingId + ': ' + e); }
     syncCalendar_(r);
     syncTimeTree_(r);
     return;
