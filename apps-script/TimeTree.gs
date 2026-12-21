@@ -55,7 +55,7 @@ function ttLogin_() {
     method: 'put', contentType: 'application/json', muteHttpExceptions: true, followRedirects: false,
     headers: headers,
     payload: JSON.stringify({ uid: prop_('TIMETREE_EMAIL'), password: prop_('TIMETREE_PASSWORD'),
-                              uuid: Utilities.getUuid().replace(/-/g, ''), timezone: TZ })
+                              uuid: ttDeviceId_(), timezone: TZ })
   });
   if (resp.getResponseCode() !== 200) {
     throw new Error('TimeTree 로그인 실패 (' + resp.getResponseCode() + ') ' +
@@ -71,13 +71,22 @@ function ttLogin_() {
   var csrf = ttCsrf_(page.getContentText());
   if (!csrf) throw new Error('TimeTree CSRF 토큰을 찾지 못했다 (' + page.getResponseCode() + ')');
   var s = { sid: sid, csrf: csrf };
-  CacheService.getScriptCache().put('tt_session', JSON.stringify(s), 6 * 3600);
+  // 세션은 만료(401)될 때까지 계속 쓴다. 다시 로그인할 때마다 TimeTree가 '새 로그인' 메일을 보내기 때문이다.
+  PropertiesService.getScriptProperties().setProperty('tt_session', JSON.stringify(s));
   return s;
+}
+
+// 로그인할 때 쓰는 기기 ID. 한 번 만들어 계속 쓰면 TimeTree가 같은 기기로 본다.
+function ttDeviceId_() {
+  var p = PropertiesService.getScriptProperties();
+  var id = p.getProperty('tt_device');
+  if (!id) { id = Utilities.getUuid().replace(/-/g, ''); p.setProperty('tt_device', id); }
+  return id;
 }
 
 function ttSession_(fresh) {
   if (!fresh) {
-    var c = CacheService.getScriptCache().get('tt_session');
+    var c = PropertiesService.getScriptProperties().getProperty('tt_session');
     if (c) return JSON.parse(c);
   }
   return ttLogin_();
