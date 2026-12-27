@@ -26,6 +26,13 @@
       closedMark: "(마감)",
       closedDay: "선택하신 날짜는 투어를 진행하지 않습니다. 다른 날짜를 골라 주십시오.",
       closedSlot: "선택하신 날짜와 시간은 투어를 진행하지 않습니다. 다른 날짜나 시간을 골라 주십시오.",
+      errors: {
+        people: "선택하신 상품의 예약 가능 인원을 확인해 주십시오.",
+        participant: function (n) { return "참가자 " + n + "의 정보를 확인해 주십시오. 모든 칸을 입력해야 예약할 수 있습니다."; },
+        contact: "대표자 이름, 이메일, 휴대전화 번호를 확인해 주십시오.",
+        consent: "동의 항목 세 가지를 모두 확인해 주십시오.",
+        pending: "같은 이메일로 결제를 기다리는 예약이 3건 있습니다. 먼저 결제하시거나 결제 기한이 지난 뒤 다시 예약해 주십시오."
+      },
       yen: "엔",
       total: "결제 금액"
     },
@@ -51,6 +58,13 @@
       closedMark: "(closed)",
       closedDay: "No tour runs on the selected date. Please choose another date.",
       closedSlot: "No tour runs on the selected date and time. Please choose another date or time.",
+      errors: {
+        people: "Please check the group size allowed for the selected tour.",
+        participant: function (n) { return "Please check the details of participant " + n + ". Every field is required."; },
+        contact: "Please check the lead guest's name, email and phone number.",
+        consent: "Please confirm all three consent items.",
+        pending: "There are already 3 unpaid bookings under this email. Please pay for one of them, or try again after the payment deadline."
+      },
       yen: " JPY",
       total: "Total"
     }
@@ -178,7 +192,7 @@
   }
 
   function radio(name, idx) {
-    return '<div class="radio-row">' +
+    return '<div class="radio-row" role="radiogroup" aria-labelledby="' + name + idx + '_label">' +
       '<label><input type="radio" name="' + name + idx + '" value="yes" required> ' + T.yes + '</label>' +
       '<label><input type="radio" name="' + name + idx + '" value="no"> ' + T.no + '</label></div>';
   }
@@ -188,16 +202,16 @@
     fs.setAttribute("data-idx", idx);
     fs.innerHTML =
       '<legend>' + T.person + ' ' + idx + '</legend>' +
-      '<div class="field"><label>' + T.name + '</label><input type="text" name="p_name' + idx + '" required autocomplete="off"></div>' +
+      '<div class="field"><label for="p_name' + idx + '">' + T.name + '</label><input type="text" id="p_name' + idx + '" name="p_name' + idx + '" required autocomplete="off"></div>' +
       '<div class="grid-2">' +
-        '<div class="field"><label>' + T.age + ' <span class="hint age-hint"></span></label><input type="number" inputmode="numeric" name="p_age' + idx + '" min="1" max="99" required></div>' +
-        '<div class="field"><label>' + T.foot + '</label><input type="number" inputmode="decimal" step="0.5" name="p_foot' + idx + '" min="10" max="35" required></div>' +
-        '<div class="field"><label>' + T.height + '</label><input type="number" inputmode="numeric" name="p_height' + idx + '" min="80" max="230" required></div>' +
-        '<div class="field"><label>' + T.weight + '</label><input type="number" inputmode="numeric" name="p_weight' + idx + '" min="15" max="200" required></div>' +
+        '<div class="field"><label for="p_age' + idx + '">' + T.age + ' <span class="hint age-hint"></span></label><input type="number" inputmode="numeric" id="p_age' + idx + '" name="p_age' + idx + '" min="1" max="99" required></div>' +
+        '<div class="field"><label for="p_foot' + idx + '">' + T.foot + '</label><input type="number" inputmode="decimal" step="0.5" id="p_foot' + idx + '" name="p_foot' + idx + '" min="10" max="35" required></div>' +
+        '<div class="field"><label for="p_height' + idx + '">' + T.height + '</label><input type="number" inputmode="numeric" id="p_height' + idx + '" name="p_height' + idx + '" min="80" max="230" required></div>' +
+        '<div class="field"><label for="p_weight' + idx + '">' + T.weight + '</label><input type="number" inputmode="numeric" id="p_weight' + idx + '" name="p_weight' + idx + '" min="15" max="200" required></div>' +
       '</div>' +
       '<div class="grid-2">' +
-        '<div class="field"><label>' + T.glasses + '</label>' + radio("p_glasses", idx) + '</div>' +
-        '<div class="field"><label>' + T.mask + '</label>' + radio("p_mask", idx) + '</div>' +
+        '<div class="field"><span class="label" id="p_glasses' + idx + '_label">' + T.glasses + '</span>' + radio("p_glasses", idx) + '</div>' +
+        '<div class="field"><span class="label" id="p_mask' + idx + '_label">' + T.mask + '</span>' + radio("p_mask", idx) + '</div>' +
       '</div>' +
       '<div class="error age-error" hidden></div>';
     fs.querySelector("[name=p_age" + idx + "]").addEventListener("input", validateAges);
@@ -257,9 +271,23 @@
       leadName: fd.get("lead_name"), email: fd.get("email"), phone: fd.get("phone"),
       messenger: fd.get("messenger") || "", note: fd.get("note") || "",
       participants: participants,
-      consents: { health: !!fd.get("consent_health"), noRefund: !!fd.get("consent_norefund"), terms: !!fd.get("consent_terms") },
-      website: fd.get("website") || "" // honeypot
+      consents: { health: !!fd.get("consent_health"), noRefund: !!fd.get("consent_norefund"), terms: !!fd.get("consent_terms") }
     };
+  }
+
+  // 서버 오류 문구를 손님이 고칠 수 있는 안내로 바꾼다
+  function serverError(msg) {
+    msg = String(msg || "");
+    var m = msg.match(/^participant (\d+)/);
+    if (msg === "closed") return T.closedSlot;
+    if (/^booking closes|^invalid date/.test(msg)) return T.dateError;
+    if (/^people must|^participants mismatch/.test(msg)) return T.errors.people;
+    if (m && /: age/.test(msg)) return T.person + " " + m[1] + ": " + T.ageError(product().minAge, product().maxAge);
+    if (m) return T.errors.participant(m[1]);
+    if (msg === "contact") return T.errors.contact;
+    if (msg === "consent required") return T.errors.consent;
+    if (msg === "too many pending") return T.errors.pending;
+    return T.sendFail;
   }
 
   form.addEventListener("submit", function (e) {
@@ -285,10 +313,7 @@
         throw new Error((res && res.error) || "unknown");
       })
       .catch(function (err) {
-        if (err && err.message === "closed") {
-          statusEl.textContent = T.closedSlot; statusEl.classList.add("error"); submitBtn.disabled = false; return;
-        }
-        statusEl.textContent = T.sendFail + (err && err.message && err.message !== "unknown" ? " (" + err.message + ")" : "");
+        statusEl.textContent = serverError(err && err.message);
         statusEl.classList.add("error");
         submitBtn.disabled = false;
       });

@@ -23,6 +23,9 @@ var PRODUCTS = {
 };
 var TIMES = ['08:00', '10:00', '12:00', '14:00'];
 var MIN_PEOPLE = 2, LEAD_DAYS = 3; // 최대 인원은 상품별 maxPeople
+var MAX_PENDING = 3;  // 같은 이메일로 동시에 둘 수 있는 결제대기 건수
+var PAY_HOURS = 24;   // 결제 기한
+var PAY_MIN_MINUTES = 30; // 예약 마감 직전에 접수해도 보장하는 결제 시간
 var TZ = 'Asia/Tokyo';
 var SHEET_NAME = 'bookings';
 var SQUARE_VERSION = '2025-10-16';
@@ -84,11 +87,11 @@ function setup() {
 function doPost(e) {
   try {
     var data = JSON.parse(e.postData.contents);
-    if (data.website) return json_({ ok: false, error: 'rejected' }); // honeypot
     var b = validate_(data);
     var lock = LockService.getScriptLock();
     lock.waitLock(20000);
     try {
+      if (pendingCount_(b.email) >= MAX_PENDING) throw new Error('too many pending');
       b.bookingId = newId_();
       var link = createPaymentLink_(b);
       b.paymentLinkId = link.id;
@@ -301,12 +304,27 @@ function processPending_(r) {
     syncTimeTree_(r);
     return;
   }
-  // 48시간 지나도 결제되지 않으면 만료 처리 (결제 링크는 Square에서 삭제)
+  // 결제 기한이 지나면 만료 처리 (결제 링크는 Square에서 삭제)
   var created = new Date(String(r.createdAt).replace(' ', 'T') + '+09:00');
-  if (Date.now() - created.getTime() > 48 * 3600 * 1000) {
+  if (Date.now() > payDeadline_(created.getTime(), r.date)) {
     try { square_('delete', '/v2/online-checkout/payment-links/' + encodeURIComponent(r.paymentLinkId)); } catch (e) { console.warn(e); }
+    if (isOrderPaid_(r.orderId)) return; // 링크를 지우는 사이에 결제됨 → 다음 확인 때 확정한다
     setCell_(r._row, 'status', STATUS.EXPIRED);
   }
+}
+
+// 결제 기한: 접수 후 24시간. 단, 예약 마감일(투어 3일 전)의 밤 12시를 넘기지 않는다.
+// 마감 직전에 접수한 예약에는 30분을 준다.
+function payDeadline_(createdMs, tourDate) {
+  var cutoff = new Date(addDays_(tourDate, 1 - LEAD_DAYS) + 'T00:00:00+09:00').getTime();
+  return Math.max(Math.min(createdMs + PAY_HOURS * 3600000, cutoff), createdMs + PAY_MIN_MINUTES * 60000);
+}
+
+function pendingCount_(email) {
+  var key = String(email).trim().toLowerCase();
+  return rows_().filter(function (r) {
+    return r.status === STATUS.PENDING && String(r.email).trim().toLowerCase() === key;
+  }).length;
 }
 
 // ---------- 매일 ----------

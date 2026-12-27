@@ -33,7 +33,7 @@ Flare Dive가 판매하고 Dive Shop cheers가 진행하는 기노완 보트 스
 | `SQUARE_ACCESS_TOKEN` | Square Access Token |
 | `SQUARE_LOCATION_ID` | Square Location ID |
 | `SQUARE_ENV` | `sandbox` (테스트) 또는 `production` |
-| `SITE_BASE_URL` | 예: `https://byunggilyou-cyber.github.io/cheers-tour` |
+| `SITE_BASE_URL` | `https://tour.flaredive.com` (주소 연결 전에는 `https://byunggilyou-cyber.github.io/cheers-tour`) |
 | `FLARE_EMAIL` | 손님 답장·문의를 받을 Flare Dive 이메일 |
 | `CHEERS_EMAIL` | (선택) 예약 알림 메일을 받을 cheers 이메일. 비우면 메일 없이 TimeTree로만 공유 |
 | `SENDER_NAME` | 보내는 사람 이름 (기본값 Flare Dive) |
@@ -69,9 +69,19 @@ TimeTree 공식 API는 2023년 12월에 끝났다. `TimeTree.gs`는 TimeTree 웹
 ### 5. GitHub Pages
 저장소 Settings > Pages에서 Branch를 `main` / `(root)` 로 지정한다.
 
+### 6. tour.flaredive.com 연결
+1. flaredive.com의 DNS(Cloudflare)에 CNAME 레코드를 추가한다. 이름 `tour`, 대상 `byunggilyou-cyber.github.io`, 프록시는 끈다(DNS 전용).
+2. 저장소 Settings > Pages > Custom domain에 `tour.flaredive.com`을 넣고 저장한다. 확인이 끝나면 Enforce HTTPS를 켠다. DNS보다 먼저 저장하면 사이트가 열리지 않는다.
+3. 스크립트 속성 `SITE_BASE_URL`을 `https://tour.flaredive.com`으로 바꾼다.
+
+### 7. 검색·AI 공개
+`build.py`의 `PUBLIC`이 `False`인 동안에는 모든 페이지에 noindex가 들어간다. Square 실제 결제, 문의 이메일, 特商法 표기를 마친 뒤 `True`로 바꾸고 `python3 build.py`를 실행한다.
+`robots.txt`, `sitemap.xml`, `llms.txt`와 상품·FAQ 구조화 데이터도 `build.py`가 만든다. 가격·연령·인원·시간은 `assets/config.js`에서 읽는다.
+
 ## 운영
 
 - 시트 `bookings` 의 `status`: 결제대기 → 확정 → 진행완료. 변경·취소·기상중지로 바꾸면 cheers에 알림 메일이 가고, 공유 캘린더도 함께 바뀐다.
 - 환불은 Square 대시보드에서 사람이 확인한 뒤 실행한다. 자동으로 돈이 나가지 않는다.
 - 월말 정산: `settlement` 시트에서 진행완료 인원 × cheers 지급액(스노클링 4,760엔, 체험다이빙 8,260엔)을 확인하고 cheers 청구서와 대조한다.
-- 48시간 안에 결제되지 않은 예약은 만료로 바뀌고 결제 링크가 삭제된다.
+- 결제 기한은 접수 후 24시간이고, 투어 3일 전 밤 12시를 넘기지 않는다(마감 직전 접수는 30분 보장). 기한이 지나면 만료로 바뀌고 결제 링크가 삭제된다.
+- 같은 이메일의 결제대기 예약은 3건까지 받는다.
