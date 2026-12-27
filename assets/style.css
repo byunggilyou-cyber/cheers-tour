@@ -146,4 +146,5 @@ main { padding-bottom: 20px; }
 /* 머리글: 버튼 글자색과 좁은 화면 줄바꿈 */
 .nav a.btn { color: #fff; }
 .nav .btn, .nav .lang-switch { white-space: nowrap; flex: none; }
+.brand { word-break: keep-all; }
 @media (max-width: 480px) { .site-header .nav { gap: 8px; } .brand { font-size: .92rem; } }
