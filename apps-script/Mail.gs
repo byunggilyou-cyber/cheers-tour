@@ -22,21 +22,26 @@ var L = {
     hello: '{name} 님, 안녕하십니까. Flare Dive입니다.',
     confirmLead: '결제가 완료되어 아래와 같이 예약이 확정되었습니다.',
     reminderLead: '모레 투어 일정을 다시 안내해 드립니다.',
-    noRefundTitle: '건강·음주 문제로 현장에서 참가할 수 없게 되면 환불되지 않습니다',
+    papersTitle: '📄 투어 당일 서류를 지참해 주십시오',
+    papers: { doctor: '의사 진단서', history: '병력 진단서', guardian: '보호자 동의서 (보호자가 함께 오시면 현장에서 작성)' },
+    papersNote: '진단서가 없어 현장에서 참가가 거절되면 환불되지 않습니다.',
+    noRefundTitle: '⚠️ 건강·음주 문제로 현장에서 참가할 수 없게 되면 환불되지 않습니다',
     noRefundBody: '당일 건강 상태나 음주로 인해 현장에서 강사가 참가를 거절한 경우, 요금은 환불되지 않습니다.',
-    flightTitle: '비행기 탑승은 다이빙 후 18시간이 지나면 가능합니다',
+    flightTitle: '✈️ 비행기 탑승은 다이빙 후 18시간이 지나면 가능합니다',
     flightBody: '다음 비행기 탑승이 다이빙 후 18시간 이후인지 확인해 주십시오.',
     rows: { id: '예약번호', product: '상품', date: '날짜', time: '집합 시간', people: '인원', total: '결제 금액', lead: '대표자', place: '집합 장소' },
     peopleUnit: '명', yen: '엔',
     map: 'Google 지도에서 보기',
     parking: '센터 주차장은 무료입니다.',
-    guideTitle: '투어 전에 안내 페이지를 읽어 주십시오',
+    guideTitle: '📖 투어 전에 안내 페이지를 읽어 주십시오',
     guideBody: '당일 흐름, 준비물, 장비 사용법을 정리했습니다. 동행자에게도 아래 버튼으로 공유해 주십시오. 메일을 그대로 전달하셔도 됩니다.',
     guideBtn: '안내 페이지 열기',
     shareLine: 'LINE으로 공유', shareWa: 'WhatsApp으로 공유',
-    bring: '준비물: 수영복, 수건, 갈아입을 옷, 샌들 (멀미가 걱정되시면 멀미약)',
+    bringTitle: '🎒 준비물',
+    bring: '수영복, 수건, 갈아입을 옷, 샌들 (멀미가 걱정되시면 멀미약)',
+    weatherTitle: '🌤️ 전날 저녁 메일을 확인해 주십시오',
     weather: '투어 전날 저녁에 기상 상황에 따른 진행 여부와 장소 변경 여부를 예약 시 입력하신 이메일로 알려 드립니다. 메일이 보이지 않으면 스팸함도 확인해 주십시오. 기상 악화로 투어가 중지되면 전액 환불합니다.',
-    cancelTitle: '취소 수수료',
+    cancelTitle: '💳 취소 수수료',
     cancel: '3일 전까지 무료 / 2일 전 50% / 1일 전 70% / 당일·연락 없는 불참 100%. 취소는 메일에 답장해 알려 주십시오.',
     contact: '문의: 메일에 답장하시거나 {email}로 연락해 주십시오.',
     reviewBody: '어제 투어에 참가해 주셔서 감사합니다. 괜찮으시다면 후기를 남겨 주십시오. 다음 손님들에게 큰 도움이 됩니다.',
@@ -50,21 +55,26 @@ var L = {
     hello: 'Dear {name},',
     confirmLead: 'Thank you for your payment. Your booking is confirmed as follows.',
     reminderLead: 'This is a reminder of your tour in two days.',
-    noRefundTitle: 'No refund if you cannot join on the day for health or alcohol reasons',
+    papersTitle: '📄 Please bring these documents on the tour day',
+    papers: { doctor: "doctor's certificate", history: 'medical history certificate', guardian: 'parental consent form (filled in on the day if a parent or guardian comes along)' },
+    papersNote: 'If you are declined on site because a certificate is missing, there is no refund.',
+    noRefundTitle: '⚠️ No refund if you cannot join on the day for health or alcohol reasons',
     noRefundBody: 'If the instructor declines your participation on site because of your health condition or alcohol, the fee will not be refunded.',
-    flightTitle: 'You can fly 18 hours after diving',
+    flightTitle: '✈️ You can fly 18 hours after diving',
     flightBody: 'Check that your next flight is at least 18 hours after your dive.',
     rows: { id: 'Booking no.', product: 'Tour', date: 'Date', time: 'Meeting time', people: 'Participants', total: 'Amount paid', lead: 'Lead guest', place: 'Meeting point' },
     peopleUnit: '', yen: ' JPY',
     map: 'Open in Google Maps',
     parking: 'The center parking lot is free.',
-    guideTitle: 'Please read the guide before your tour',
+    guideTitle: '📖 Please read the guide before your tour',
     guideBody: 'It covers the schedule, what to bring and how to use the equipment. Please share it with your group using the buttons below, or simply forward this email.',
     guideBtn: 'Open the guide',
     shareLine: 'Share on LINE', shareWa: 'Share on WhatsApp',
-    bring: 'What to bring: swimwear, towel, a change of clothes, sandals (and motion-sickness medicine if you need it)',
+    bringTitle: '🎒 What to bring',
+    bring: 'Swimwear, towel, a change of clothes, sandals (and motion-sickness medicine if you need it)',
+    weatherTitle: '🌤️ Check your email the evening before',
     weather: 'On the evening before the tour, we will email this address to confirm whether the tour goes ahead and whether the location changes due to weather. Please check your spam folder too. If the tour is cancelled due to bad weather, you will receive a full refund.',
-    cancelTitle: 'Cancellation fees',
+    cancelTitle: '💳 Cancellation fees',
     cancel: 'Free up to 3 days before / 2 days before: 50% / 1 day before: 70% / On the day or no-show: 100%. To cancel, please reply to this email.',
     contact: 'Questions: reply to this email or write to {email}.',
     reviewBody: 'Thank you for joining our tour yesterday. If you have a moment, we would be grateful for a review. It helps future guests a lot.',
@@ -88,9 +98,24 @@ function guideUrl_(r) {
   return prop_('SITE_BASE_URL').replace(/\/$/, '') + '/' + r.lang + '/' + PRODUCTS[r.product].guide;
 }
 
+function head_(title) {
+  return '<h3 style="margin:20px 0 6px;font-size:16px">' + esc_(title) + '</h3>';
+}
+
 function box_(title, body, color) {
   return '<div style="border:2px solid ' + color + ';background:#fff4e5;border-radius:10px;padding:12px 14px;margin:14px 0;color:#7a4300">' +
-    '<strong style="display:block;margin-bottom:4px">' + esc_(title) + '</strong>' + esc_(body) + '</div>';
+    '<strong style="display:block;margin-bottom:4px;color:#c62828">' + esc_(title) + '</strong>' + esc_(body) + '</div>';
+}
+
+// 참가자별로 필요한 서류. 없으면 아무것도 넣지 않는다
+function papersBox_(r, t) {
+  var lines = [], cert = false;
+  (r.participants || []).forEach(function (x) {
+    if (x.medical === 'yes' || x.age >= CERT_AGE) cert = true;
+    var need = papers_(x).map(function (k) { return t.papers[k]; });
+    if (need.length) lines.push(x.name + ': ' + need.join(', '));
+  });
+  return lines.length ? box_(t.papersTitle, lines.join(' / ') + '.' + (cert ? ' ' + t.papersNote : ''), '#e8890c') : '';
 }
 
 function bookingTable_(r, t) {
@@ -119,7 +144,7 @@ function guideBlock_(r, t) {
   var line = 'https://social-plugins.line.me/lineit/share?url=' + encodeURIComponent(url);
   var wa = 'https://wa.me/?text=' + encodeURIComponent(url);
   var btn = 'display:inline-block;padding:10px 16px;border-radius:8px;text-decoration:none;font-weight:bold;margin:4px 6px 4px 0;';
-  return '<h3 style="margin:20px 0 6px">' + esc_(t.guideTitle) + '</h3><p>' + esc_(t.guideBody) + '</p>' +
+  return head_(t.guideTitle) + '<p>' + esc_(t.guideBody) + '</p>' +
     '<p><a href="' + url + '" style="' + btn + 'background:#0a5d7a;color:#fff">' + esc_(t.guideBtn) + '</a>' +
     '<a href="' + line + '" style="' + btn + 'background:#06c755;color:#fff">' + esc_(t.shareLine) + '</a>' +
     '<a href="' + wa + '" style="' + btn + 'background:#25d366;color:#fff">' + esc_(t.shareWa) + '</a></p>' +
@@ -132,40 +157,56 @@ function wrap_(inner, t) {
     esc_(ROLES[t === L.en ? 'en' : 'ko']) + '<br>' + esc_(fill_(t.contact, { email: prop_('FLARE_EMAIL') })) + '<br>' + esc_(t.sign) + '</p></div>';
 }
 
+// 글자만 있는 본문도 함께 보낸다. HTML만 보내면 스팸으로 분류되기 쉽다.
+function plain_(html) {
+  return html.replace(/<a [^>]*href="([^"]+)"[^>]*>(.*?)<\/a>/g, '$2: $1\n').replace(/<\/th>/g, ': ')
+    .replace(/<br>|<\/(p|h3|tr|div|strong)>/g, '\n').replace(/<[^>]+>/g, '')
+    .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&')
+    .replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+
+// 손님에게 보낸 메일은 숨은 참조로 Flare에도 남긴다.
 function send_(to, subject, html) {
-  MailApp.sendEmail({ to: to, subject: subject, htmlBody: html, name: prop_('SENDER_NAME', 'Flare Dive'),
-                      replyTo: prop_('FLARE_EMAIL') });
+  MailApp.sendEmail({ to: to, bcc: prop_('FLARE_EMAIL'), subject: subject, body: plain_(html), htmlBody: html,
+                      name: prop_('SENDER_NAME', 'Flare Dive'), replyTo: prop_('FLARE_EMAIL') });
+}
+
+function texts_(r) {
+  if (!L[r.lang]) throw new Error('예약 언어를 알 수 없다: ' + r.lang);
+  return L[r.lang];
 }
 
 function sendConfirmation_(r) {
-  var t = L[r.lang] || L.ko;
+  var t = texts_(r);
   var vars = { id: r.bookingId, product: PRODUCTS[r.product].name[r.lang], date: r.date, time: r.time };
   var html = '<p>' + esc_(fill_(t.hello, { name: r.leadName })) + '</p><p>' + esc_(t.confirmLead) + '</p>' +
     box_(t.noRefundTitle, t.noRefundBody, '#e8890c') +
+    papersBox_(r, t) +
     (r.product === 'diving' ? box_(t.flightTitle, t.flightBody, '#e8890c') : '') +
     bookingTable_(r, t) +
     guideBlock_(r, t) +
-    '<p>' + esc_(t.bring) + '</p>' +
-    '<p>' + esc_(t.weather) + '</p>' +
-    '<h3 style="margin:20px 0 6px">' + esc_(t.cancelTitle) + '</h3><p>' + esc_(t.cancel) + '</p>';
+    head_(t.bringTitle) + '<p>' + esc_(t.bring) + '</p>' +
+    head_(t.weatherTitle) + '<p>' + esc_(t.weather) + '</p>' +
+    head_(t.cancelTitle) + '<p style="color:#c62828;font-weight:bold">' + esc_(t.cancel) + '</p>';
   send_(r.email, fill_(t.confirmSubject, vars), wrap_(html, t));
 }
 
 function sendReminder_(r) {
-  var t = L[r.lang] || L.ko;
+  var t = texts_(r);
   var vars = { id: r.bookingId, product: PRODUCTS[r.product].name[r.lang], date: r.date, time: r.time };
   var html = '<p>' + esc_(fill_(t.hello, { name: r.leadName })) + '</p><p>' + esc_(t.reminderLead) + '</p>' +
     bookingTable_(r, t) +
-    '<p>' + esc_(t.bring) + '</p>' +
-    '<p>' + esc_(t.weather) + '</p>' +
+    head_(t.bringTitle) + '<p>' + esc_(t.bring) + '</p>' +
+    head_(t.weatherTitle) + '<p>' + esc_(t.weather) + '</p>' +
     box_(t.noRefundTitle, t.noRefundBody, '#e8890c') +
+    papersBox_(r, t) +
     (r.product === 'diving' ? box_(t.flightTitle, t.flightBody, '#e8890c') : '') +
     guideBlock_(r, t);
   send_(r.email, fill_(t.reminderSubject, vars), wrap_(html, t));
 }
 
 function sendReviewRequest_(r) {
-  var t = L[r.lang] || L.ko;
+  var t = texts_(r);
   var html = '<p>' + esc_(fill_(t.hello, { name: r.leadName })) + '</p><p>' + esc_(t.reviewBody) + '</p>' +
     '<p><a href="' + prop_('REVIEW_URL') + '" style="display:inline-block;padding:10px 16px;border-radius:8px;background:#0a5d7a;color:#fff;text-decoration:none;font-weight:bold">' +
     esc_(t.reviewBtn) + '</a></p>';
@@ -192,8 +233,8 @@ function sendCheersNotice_(r, kind) {
     '', '■ 参加者'
   ];
   (r.participants || []).forEach(function (x, i) {
-    lines.push((i + 1) + '. ' + x.name + ' / ' + x.age + '歳 / 身長' + x.height + 'cm / 体重' + x.weight + 'kg / 足' + x.foot +
-      'cm / メガネ: ' + (x.glasses === 'yes' ? 'あり' : 'なし') + ' / 度付きマスク希望: ' + (x.mask === 'yes' ? 'あり' : 'なし'));
+    lines.push((i + 1) + '. ' + x.name + ' / ' + x.age + '歳 / 身長' + x.height + 'cm / 体重' + x.weight + 'kg / 足' + footJa_(x.foot) +
+      ' / メガネ: ' + (x.glasses === 'yes' ? 'あり' : 'なし') + ' / 度付きマスク希望: ' + (x.mask === 'yes' ? 'あり' : 'なし') + papersJa_(x));
   });
   if (r.note) lines.push('', '■ 要望', r.note);
   lines.push('', '■ 精算', '1名あたり ' + p.cheers.toLocaleString() + '円 × ' + r.people + '名 = ' + (p.cheers * r.people).toLocaleString() + '円（実施人数分を月末にご請求ください）');

@@ -4,6 +4,8 @@
 
 Status: not open for sale yet. Do not submit bookings.
 
+Prices and conditions checked: 2026-12-28
+
 ## Tours
 - [Boat Snorkeling / 보트 스노클링](https://tour.flaredive.com/en/snorkeling.html): 6,800 JPY per person, all inclusive. Ages 6-60. 2-9 people. Book: https://tour.flaredive.com/en/book.html?product=snorkel
 - [Boat Discover Scuba Diving / 보트 체험다이빙](https://tour.flaredive.com/en/diving.html): 11,800 JPY per person, all inclusive. Ages 12-55. 2-5 people. Book: https://tour.flaredive.com/en/book.html?product=diving
@@ -11,10 +13,17 @@ Status: not open for sale yet. Do not submit bookings.
 - Meeting times: 08:00, 10:00, 12:00, 14:00 (Japan time). About 2.5 hours, all year.
 - Meeting point: Ginowan Marine Support Center parking lot (宜野湾マリン支援センター 駐車場), 7-10-27 Oyama, Ginowan, Okinawa 901-2223. Free parking.
 - On-site language: Japanese and simple English.
+- Non-swimmers can join snorkeling in a life jacket. One instructor guides up to 5 snorkelers, or 2 discover scuba guests.
+- Discover scuba: no certification needed, usual depth 6-10 m (maximum 12 m).
+
+## Participation conditions
+- Children aged 15 or under take part with a parent or guardian, who is also booked as a participant.
+- Minors need a parental consent form. Participants aged 60 need a medical history certificate.
+- Guests with a chronic condition or regular medication need a doctor's certificate. Some conditions rule out participation: https://tour.flaredive.com/en/terms.html#conditions
 
 ## Booking rules
-- Book at least 3 days before the tour (Japan time). Full payment by card on Square.
-- Needed for each participant: name, age, height (cm), weight (kg), foot size (cm), glasses, prescription mask rental.
+- Book at least 3 days before the tour (Japan time). Full payment by card on Square. Payment is due within 24 hours.
+- Needed for each participant: name, age on the tour day, height (cm), weight (kg), shoe size (cm, or US/EU/UK with the unit), glasses, prescription mask rental, chronic condition or regular medication (yes/no).
 - Health, no-refund and policy consents must be read and confirmed by the guest in person, not by an assistant.
 - Cancellation fee: free up to 3 days before, 50% 2 days before, 70% 1 day before, 100% on the day or no-show. Full refund if cancelled due to weather.
 - No refund if the guest cannot join on the day for health or alcohol reasons.
@@ -23,4 +32,6 @@ Status: not open for sale yet. Do not submit bookings.
 ## Pages
 - [Participation conditions and policies](https://tour.flaredive.com/en/terms.html)
 - [FAQ](https://tour.flaredive.com/en/faq.html)
+- [Snorkeling guide: what to bring and schedule](https://tour.flaredive.com/en/guide-snorkeling.html)
+- [Discover scuba guide: what to bring and schedule](https://tour.flaredive.com/en/guide-diving.html)
 - [한국어](https://tour.flaredive.com/ko/index.html)
