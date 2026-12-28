@@ -93,7 +93,18 @@ const TEXT = {
     await page.locator('#p_footText2').fill('9');
     for (const g of await page.getByRole('radiogroup').all()) await g.getByLabel(L.no, { exact: true }).check();
     await page.locator('[name=p_medical2][value=yes]').check();
-    assert.equal(await page.locator('.papers:visible li').count(), 3); // 보호자 동의서 2, 진단서 1
+    assert.equal(await page.locator('.papers:visible li').count(), 3); // 보호자 서명 2, 의사 소견서 1
+
+    // 상품을 바꾸면 건강 질문도 바뀌고, 그 답만 다시 받는다
+    const q = () => page.locator('#p_medical1_label').textContent();
+    const diving = await q();
+    await page.selectOption('#product', 'snorkel');
+    assert.notEqual(await q(), diving);
+    assert.equal(await page.locator('[name^=p_medical]:checked').count(), 0);
+    assert.equal(await page.locator('[name^=p_glasses]:checked').count(), 2);
+    await page.selectOption('#product', 'diving');
+    await page.locator('[name=p_medical1][value=no]').check();
+    await page.locator('[name=p_medical2][value=yes]').check();
     for (const x of await page.locator('[data-consent]').all()) await x.check();
 
     // 단위 없는 신발 사이즈, 보호자 없는 예약은 보내지 않는다
