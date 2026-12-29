@@ -300,7 +300,7 @@ function createPaymentLink_(b) {
     checkout_options: {
       redirect_url: site + '/' + b.lang + '/thanks.html?b=' + encodeURIComponent(b.bookingId),
       ask_for_shipping_address: false,
-      merchant_support_email: prop_('FLARE_EMAIL')
+      merchant_support_email: contactEmail_()
     },
     pre_populated_data: { buyer_email: b.email },
     payment_note: b.bookingId

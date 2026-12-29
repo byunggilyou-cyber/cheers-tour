@@ -153,7 +153,7 @@ function guideBlock_(r, t) {
 function wrap_(inner, t) {
   return '<div style="font-family:sans-serif;max-width:600px;margin:0 auto;color:#1d2a30;line-height:1.7;font-size:15px">' + inner +
     '<p style="margin-top:24px;padding-top:12px;border-top:1px solid #ddd;color:#5b6b72;font-size:13px">' +
-    esc_(ROLES[t === L.en ? 'en' : 'ko']) + '<br>' + esc_(fill_(t.contact, { email: prop_('FLARE_EMAIL') })) + '<br>' + esc_(t.sign) + '</p></div>';
+    esc_(ROLES[t === L.en ? 'en' : 'ko']) + '<br>' + esc_(fill_(t.contact, { email: contactEmail_() })) + '<br>' + esc_(t.sign) + '</p></div>';
 }
 
 // 글자만 있는 본문도 함께 보낸다. HTML만 보내면 스팸으로 분류되기 쉽다.
@@ -167,7 +167,12 @@ function plain_(html) {
 // 손님에게 보낸 메일은 숨은 참조로 Flare에도 남긴다.
 function send_(to, subject, html) {
   MailApp.sendEmail({ to: to, bcc: prop_('FLARE_EMAIL'), subject: subject, body: plain_(html), htmlBody: html,
-                      name: prop_('SENDER_NAME', 'Flare Dive'), replyTo: prop_('FLARE_EMAIL') });
+                      name: prop_('SENDER_NAME', 'Flare Dive'), replyTo: contactEmail_() });
+}
+
+// 손님에게 보여 주고 답장을 받는 주소. 알림과 사본은 FLARE_EMAIL로 간다
+function contactEmail_() {
+  return prop_('CONTACT_EMAIL', '') || prop_('FLARE_EMAIL');
 }
 
 function texts_(r) {

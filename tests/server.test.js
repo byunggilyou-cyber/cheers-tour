@@ -31,6 +31,7 @@ const props = {
   SQUARE_ACCESS_TOKEN: 't',
   SITE_BASE_URL: 'https://tour.flaredive.com',
   FLARE_EMAIL: 'f@x.co',
+  CONTACT_EMAIL: 'tour@x.co',
 };
 // 실제 시트처럼 글자를 바꾼다: ' 로 시작하면 글자, 날짜 모양은 Date, 숫자 모양은 숫자, + = 로 시작하면 수식 오류
 const sheetify = (v) => {
@@ -256,6 +257,8 @@ for (const lang of ['ko', 'en']) {
     hangul = /[가-힣]/;
   assert.equal(hangul.test(m.subject + m.htmlBody + m.body), lang === 'ko');
   assert.equal(m.bcc, 'f@x.co');
+  assert.equal(m.replyTo, 'tour@x.co');
+  assert(m.body.includes('tour@x.co') && !m.body.includes('f@x.co'));
   assert(m.body.includes(lang === 'ko' ? '13,600엔' : '¥13,600'));
   assert(!/<\/?[a-z]/.test(m.body));
   assert(m.body.includes('MOM') && m.body.includes('KID'));
