@@ -27,8 +27,8 @@ var MIN_PEOPLE = 2, LEAD_DAYS = 3; // 최대 인원은 상품별 maxPeople
 var GUARDIAN_AGE = 15; // 이 나이 이하는 보호자(성인)와 함께 참가한다
 var ADULT_AGE = 18;
 var CERT_AGE = 60;     // 이 나이부터 병력 진단서가 필요하다
-var CODE_VERSION = '2026-12-28'; // 코드를 고칠 때마다 바꾼다. 웹 앱 주소 뒤에 ?action=version을 붙이면 지금 배포된 버전이 나온다
-var TERMS_VERSION = '2026-12-28'; // 참가 조건·취소 규정·동의 문구를 고치면 날짜를 바꾼다. 예약마다 기록한다
+var CODE_VERSION = '2026-12-29'; // 코드를 고칠 때마다 바꾼다. 웹 앱 주소 뒤에 ?action=version을 붙이면 지금 배포된 버전이 나온다
+var TERMS_VERSION = '2026-12-29'; // 참가 조건·취소 규정·동의 문구를 고치면 날짜를 바꾼다. 예약마다 기록한다
 var MAX_PENDING = 3;  // 같은 이메일로 동시에 둘 수 있는 결제대기 건수
 var PAY_HOURS = 24;   // 결제 기한
 var PAY_MIN_MINUTES = 30; // 예약 마감 직전에 접수해도 보장하는 결제 시간

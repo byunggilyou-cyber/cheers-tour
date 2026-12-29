@@ -61,7 +61,7 @@ const TEXT = {
       const headers = { 'access-control-allow-origin': '*' };
       if (r.request().method() !== 'POST') return r.fulfill({ json: { ok: true, closed: {} }, headers });
       sent = JSON.parse(r.request().postData());
-      return r.fulfill({ json: error ? { ok: false, error } : { ok: true, checkoutUrl: HOME + 'robots.txt' }, headers });
+      return r.fulfill({ json: error ? { ok: false, error } : { ok: true, bookingId: 'CH270101ABCD', checkoutUrl: HOME + 'robots.txt' }, headers });
     });
     const status = () => page.textContent('#form-status');
     await page.goto(`${HOME}${lang}/book.html?product=diving`);
@@ -91,10 +91,19 @@ const TEXT = {
     await page.selectOption('#p_foot1', '26.5');
     await page.selectOption('#p_foot2', 'other');
     await page.locator('#p_footText2').fill('9');
-    for (const g of await page.getByRole('radiogroup').all()) await g.getByLabel(L.no, { exact: true }).check();
+    for (const g of await page.getByRole('radiogroup').all()) await g.locator('[value=no]').check();
     await page.locator('[name=p_medical2][value=yes]').check();
     assert.equal(await page.locator('.papers:visible li').count(), 3); // 보호자 동의서 2, 진단서 1
     for (const x of await page.locator('[data-consent]').all()) await x.check();
+
+    // 예/아니요 버튼의 이름에 질문이 들어 있다
+    assert((await page.getAttribute('[name=p_glasses2][value=yes]', 'aria-label')).match(/2 .+: /));
+
+    // 나이가 맞지 않으면 버튼 근처의 목록에도 가능한 나이가 나온다
+    await page.getByLabel(L.age).nth(0).fill('5');
+    await page.click('#submit-btn');
+    assert((await status()).includes('12') && (await status()).includes('55'), await status());
+    await page.getByLabel(L.age).nth(0).fill('14');
 
     // 단위 없는 신발 사이즈, 보호자 없는 예약은 보내지 않는다
     await page.click('#submit-btn');
@@ -134,6 +143,14 @@ const TEXT = {
     await page.goto(`${HOME}${lang}/thanks.html?b=CH270101ABCD`);
     assert((await page.textContent('[data-booking-id]')).includes('CH270101ABCD'));
     assert.equal(await page.evaluate(() => sessionStorage.getItem('tour-booking')), null);
+    const booked = await page.textContent('[data-booked]');
+    assert(booked.includes(lang === 'ko' ? '23,600엔' : '¥23,600') && booked.includes(sent.time), booked);
+    assert.equal(await page.locator('[data-guide]:visible').count(), 1);
+    if (shots) await page.screenshot({ path: `${shots}/thanks_${lang}.png` });
+    // 다른 예약번호로 열면 내용을 보여 주지 않는다
+    await page.goto(`${HOME}${lang}/thanks.html?b=CH270101WXYZ`);
+    assert(!(await page.locator('[data-booked]').isVisible()));
+    assert.equal(await page.locator('[data-guide]:visible').count(), 2);
 
     // 모든 페이지: 가로로 넘치지 않고, 사진이 열리고, 구조화 데이터가 올바른 JSON이다
     for (const f of fs.readdirSync(R + lang)) {

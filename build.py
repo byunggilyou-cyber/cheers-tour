@@ -19,7 +19,7 @@ BASE = "https://tour.flaredive.com"
 # 판매 준비(Square 실제 결제, 문의 이메일, 特商法)가 끝나면 True로 바꾼다. False면 검색에 노출하지 않는다.
 PUBLIC = False
 # 요금과 조건을 사람이 마지막으로 확인한 날. 페이지 아래와 사이트맵에 나온다.
-CHECKED = datetime.date(2026, 12, 28)
+CHECKED = datetime.date(2026, 12, 29)
 # 검색엔진 소유 확인 값. 받은 값을 넣으면 모든 페이지에 들어간다.
 VERIFY = {"google-site-verification": "", "naver-site-verification": "", "msvalidate.01": ""}
 EMAIL_TAG = '<a data-contact-email href="#"></a>'
@@ -257,7 +257,7 @@ def write_site_files(cfg, pages):
         assets=BASE, script="", robots=noindex), encoding="utf-8")
     # 공개 전에는 사이트맵을 만들지 않는다. 검색에서 뺀 페이지가 사이트맵에 있으면 서치 콘솔이 오류로 알린다.
     sitemap = ROOT / "sitemap.xml"
-    (ROOT / "robots.txt").write_text("User-agent: *\nAllow: /\n" + (f"\nSitemap: {BASE}/sitemap.xml\n" if PUBLIC else ""), encoding="utf-8")
+    (ROOT / "robots.txt").write_text("User-agent: *\nAllow: /\n\nUser-agent: Google-Extended\nAllow: /\n" + (f"\nSitemap: {BASE}/sitemap.xml\n" if PUBLIC else ""), encoding="utf-8")
     if PUBLIC:
         def entry(name):
             alts = "".join(f'<xhtml:link rel="alternate" hreflang="{h}" href="{BASE}/{l}/{name}"/>'
@@ -291,11 +291,11 @@ Prices and conditions checked: {CHECKED}
 
 ## Participation conditions
 - Children aged 15 or under take part with a parent or guardian, who is also booked as a participant.
-- Minors need a parental consent form. Participants aged 60 need a medical history certificate.
+- Minors need a parental consent form. Snorkelers aged 60 need a medical history certificate. Children pay the same price as adults.
 - Guests with a chronic condition or regular medication need a doctor's certificate. Not possible during pregnancy or with a serious illness. Other listed conditions may restrict participation, so ask before booking: {BASE}/en/terms.html#conditions
 
 ## Booking rules
-- Book at least {cfg["lead"]} days before the tour (Japan time). Full payment by card on Square. Payment is due within 24 hours.
+- Book at least {cfg["lead"]} days before the tour (Japan time). Full payment by card on Square. Payment is due within 24 hours, or by midnight Japan time when booking 3 days before the tour. Unpaid bookings are cancelled automatically.
 - Needed for each participant: name, age on the tour day, height (cm), weight (kg), shoe size (cm, or US/EU/UK with the unit), glasses, prescription mask rental, chronic condition or regular medication (yes/no).
 - Health, no-refund and policy consents must be read and confirmed by the guest in person, not by an assistant.
 - Cancellation fee: free up to 3 days before, 50% 2 days before, 70% 1 day before, 100% on the day or no-show. Full refund if cancelled due to weather.
@@ -335,6 +335,11 @@ def check(cfg):
         for x in re.findall(r"(\d+~\d+)세", text) + [f"{a}~{b}" for a, b in re.findall(r"[Aa]ges? (\d+)[–-](\d+)", text)]:
             if x not in ages:
                 bad.append(f"{name}: 등록되지 않은 나이 {x}")
+    for name, text in {**docs, "llms.txt": llms}.items():
+        if re.search(r"60세 이상|60 (?:or|and) (?:over|above|older)", text):
+            bad.append(f"{name}: 60세까지만 참가할 수 있는데 '60세 이상'이라고 적혀 있다")
+        if name.endswith("book.html") and ", ".join(cfg["times"]) not in text:
+            bad.append(f"{name}: 집합 시간이 config.js와 다르다")
     fees = ["50%", "70%", "100%"]
     for name, text in [(n, t) for n, t in docs.items() if n[3:] in ("terms.html", "book.html", "snorkeling.html", "diving.html")] + [("llms.txt", llms)]:
         if re.findall(r"\b\d+%", re.sub(r"<(style|script).*?</\1>|(?:style|href)=\"[^\"]*\"", "", text, flags=re.S))[:3] != fees:

@@ -2,8 +2,8 @@
 <!-- desc: 오키나와 기노완 보트 스노클링과 체험다이빙 예약 페이지입니다. 투어일 3일 전까지 날짜와 시간을 골라 카드로 결제합니다. -->
 <div class="wrap" style="max-width:720px">
   <h1 style="margin-top:32px">예약하기</h1>
-  <p>투어일 3일 전(일본 시간 기준)까지 예약할 수 있습니다. 예약 정보를 입력하고 동의 항목을 확인하시면 Square 결제 페이지로 이동하며, 결제가 끝나면 예약이 확정됩니다. 결제 기한은 24시간이며, 투어 3일 전에 예약하시면 그날 밤 12시까지입니다.</p>
-  <p class="note">2명부터 예약할 수 있습니다. 스노클링은 9명까지, 체험다이빙은 5명까지 예약할 수 있고, 체험다이빙 6명 이상 단체는 <a data-contact-email href="#"></a>로 문의해 주십시오.</p>
+  <p>투어일 3일 전(일본 시간 기준)까지 예약할 수 있습니다. 예약 정보를 입력하고 동의 항목을 확인하시면 Square 결제 페이지로 이동하며, 결제가 끝나면 예약이 확정됩니다. 결제 기한은 24시간이며, 투어 3일 전에 예약하시면 그날 밤 12시까지입니다. 기한까지 결제하지 않으시면 예약은 자동으로 취소됩니다.</p>
+  <p class="note">집합 시간은 08:00, 10:00, 12:00, 14:00 중에서 고를 수 있습니다. 2명부터 예약할 수 있습니다. 스노클링은 9명까지, 체험다이빙은 5명까지 예약할 수 있고, 체험다이빙 6명 이상 단체는 <a data-contact-email href="#"></a>으로 문의해 주십시오.</p>
 
   <form id="booking-form" novalidate>
     <fieldset>
@@ -11,9 +11,10 @@
       <div class="field">
         <label for="product">상품</label>
         <select id="product" name="product" required>
-          <option value="snorkel">보트 스노클링 (6,800엔 / 1인, 만 6~60세)</option>
-          <option value="diving">보트 체험다이빙 (11,800엔 / 1인, 만 12~55세)</option>
+          <option value="snorkel">보트 스노클링</option>
+          <option value="diving">보트 체험다이빙</option>
         </select>
+        <p class="hint">스노클링은 1인 6,800엔, 만 6~60세입니다. 체험다이빙은 1인 11,800엔, 만 12~55세입니다.</p>
       </div>
       <div class="grid-2">
         <div class="field">
@@ -53,7 +54,7 @@
     </fieldset>
 
     <h2 style="margin-top:8px">참가자 정보</h2>
-    <p class="note">장비 준비와 보험 가입, 참가 조건 확인에 쓰입니다. 대표자를 포함해 참가자 모두의 정보를 입력해 주십시오.</p>
+    <p class="note">장비 준비와 보험 가입, 참가 조건 확인에 쓰입니다. 대표자를 포함해 참가자 모두의 이름, 만 나이, 신장, 체중, 신발 사이즈, 안경 착용 여부, 도수 마스크 대여 여부, 만성 질환이나 복용 약의 유무를 입력해 주십시오.</p>
     <div id="participants"></div>
 
     <div class="field">
@@ -66,6 +67,7 @@
       <!-- include: terms.html#conditions ul -->
       <h3>취소 수수료</h3>
       <!-- include: terms.html#cancel table -->
+      <p>기상 악화로 투어가 중지되면 전액 환불합니다.</p>
     </div>
     <div class="warn">
       <strong>건강·음주·서류 문제로 현장에서 참가할 수 없게 되면 환불되지 않습니다</strong>
@@ -73,7 +75,7 @@
     </div>
 
     <label class="check"><input type="checkbox" name="consent_health" data-consent> <span>참가자 전원이 <a href="terms.html#conditions" target="_blank">참가 조건</a>을 확인했으며, 조건을 모두 만족하고 투어 당일 음주하지 않습니다. 필요한 진단서나 보호자 동의서는 당일 지참합니다.</span></label>
-    <label class="check"><input type="checkbox" name="consent_norefund" data-consent> <span>건강·음주 문제로 현장에서 참가가 거절되거나 필요한 서류가 없어 참가하지 못하면 환불되지 않는다는 데 동의합니다.</span></label>
+    <label class="check"><input type="checkbox" name="consent_norefund" data-consent> <span>건강·음주 문제로 현장에서 참가가 거절되거나 필요한 서류가 없어 참가하지 못하면 환불되지 않는다는 데 동의합니다. 그 밖의 취소에는 위의 취소 수수료가 적용됩니다.</span></label>
     <label class="check"><input type="checkbox" name="consent_terms" data-consent> <span>판매는 Flare Dive, 진행은 Dive Shop cheers가 맡는다는 점을 확인했으며, <a href="terms.html#cancel" target="_blank">취소·환불 규정</a>과 <a href="terms.html#privacy" target="_blank">개인정보처리방침</a>에 동의합니다.</span></label>
 
     <div class="total" id="total"></div>

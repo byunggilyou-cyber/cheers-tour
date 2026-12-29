@@ -62,8 +62,8 @@
 <main>
 <div class="wrap" style="max-width:720px">
   <h1 style="margin-top:32px">Book a tour</h1>
-  <p>Bookings close 3 days before the tour (Japan time). Enter your booking details and agree to the terms, and you will be taken to the Square payment page. Your booking is confirmed once payment is complete. Payment is due within 24 hours, or by midnight Japan time if you book 3 days before the tour.</p>
-  <p class="note">Bookings start from 2 people. Snorkeling takes up to 9 people and discover scuba up to 5. For discover scuba groups of 6 or more, please contact <a data-contact-email href="mailto:marine-tour@flaredive.com">marine-tour@flaredive.com</a>.</p>
+  <p>Bookings close 3 days before the tour (Japan time). Enter your booking details and agree to the terms, and you will be taken to the Square payment page. Your booking is confirmed once payment is complete. Payment is due within 24 hours, or by midnight Japan time if you book 3 days before the tour. Unpaid bookings are cancelled automatically after the deadline.</p>
+  <p class="note">Meeting times are 08:00, 10:00, 12:00, 14:00. Bookings start from 2 people. Snorkeling takes up to 9 people and discover scuba up to 5. For discover scuba groups of 6 or more, please contact <a data-contact-email href="mailto:marine-tour@flaredive.com">marine-tour@flaredive.com</a>.</p>
 
   <form id="booking-form" novalidate>
     <fieldset>
@@ -71,9 +71,10 @@
       <div class="field">
         <label for="product">Tour</label>
         <select id="product" name="product" required>
-          <option value="snorkel">Boat Snorkeling (¥6,800 / person, ages 6–60)</option>
-          <option value="diving">Boat Discover Scuba Diving (¥11,800 / person, ages 12–55)</option>
+          <option value="snorkel">Boat Snorkeling</option>
+          <option value="diving">Boat Discover Scuba Diving</option>
         </select>
+        <p class="hint">Snorkeling is ¥6,800 per person, ages 6–60. Discover scuba is ¥11,800 per person, ages 12–55.</p>
       </div>
       <div class="grid-2">
         <div class="field">
@@ -113,7 +114,7 @@
     </fieldset>
 
     <h2 style="margin-top:8px">Participants</h2>
-    <p class="note">Used to prepare equipment, arrange insurance and check the participation conditions. Please enter details for everyone, including the lead guest.</p>
+    <p class="note">Used to prepare equipment, arrange insurance and check the participation conditions. For everyone, including the lead guest, please enter the name, age, height, weight, shoe size, whether they wear glasses, whether they want a prescription mask, and any chronic condition or regular medication.</p>
     <div id="participants"></div>
 
     <div class="field">
@@ -124,12 +125,12 @@
     <div class="agree-box">
       <h3>Participation conditions</h3>
       <ul>
-    <li>Participants aged 60 or over can take part with a medical history certificate.</li>
+    <li>Snorkeling is open to guests up to age 60. Guests aged 60 need a medical history certificate.</li>
     <li>Minors can take part with a parental consent form. If a parent or guardian comes along, they fill it in on the day. If not, please bring a completed consent letter (any format, signed and sealed by a parent or guardian).</li>
     <li>Children aged 15 or under can take part with a parent or guardian. Only tour participants can board the boat, so please book the parent or guardian as a participant too.</li>
     <li>Participants must not be pregnant or have a serious illness.</li>
     <li>Participation may be restricted if you have a circulatory or respiratory condition, mental illness, high blood pressure, high cholesterol, otitis media, epilepsy, diabetes or a liver condition, or if you are hungover, have drunk alcohol that day or are under medication. If any of these apply, please contact us before booking.</li>
-    <li>If you have another chronic condition or take medication regularly, you can take part with a doctor's certificate.</li>
+    <li>If you have a chronic condition not listed above or take medication regularly, you can take part with a doctor's certificate. Please bring certificates on the tour day.</li>
     <li>You can fly 18 hours after Discover Scuba Diving.</li>
     <li>On site, please follow the safety instructions of the Dive Shop cheers instructors.</li>
   </ul>
@@ -140,6 +141,7 @@
     <tr><th>1 day before</th><td>70% of the fee</td></tr>
     <tr><th>On the day or no-show</th><td>100% of the fee</td></tr>
   </table>
+      <p>If the tour is cancelled due to bad weather, you will receive a full refund.</p>
     </div>
     <div class="warn">
       <strong>No refund if you cannot join on the day because of health, alcohol or missing documents</strong>
@@ -147,7 +149,7 @@
     </div>
 
     <label class="check"><input type="checkbox" name="consent_health" data-consent> <span>All participants have read and meet the <a href="terms.html#conditions" target="_blank">participation conditions</a>, and will not drink alcohol on the tour day. Any certificate or parental consent form needed will be brought on the day.</span></label>
-    <label class="check"><input type="checkbox" name="consent_norefund" data-consent> <span>I agree that there is no refund if participation is declined on site for health or alcohol reasons, or if a required document is missing.</span></label>
+    <label class="check"><input type="checkbox" name="consent_norefund" data-consent> <span>I agree that there is no refund if participation is declined on site for health or alcohol reasons, or if a required document is missing. The cancellation fees above apply to any other cancellation.</span></label>
     <label class="check"><input type="checkbox" name="consent_terms" data-consent> <span>I understand that Flare Dive sells this tour and Dive Shop cheers runs it, and I agree to the <a href="terms.html#cancel" target="_blank">cancellation and refund policy</a> and the <a href="terms.html#privacy" target="_blank">privacy policy</a>.</span></label>
 
     <div class="total" id="total"></div>

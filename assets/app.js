@@ -31,7 +31,7 @@
       required: "다음 항목을 확인해 주십시오.",
       fields: { date: "날짜", time: "집합 시간", lead_name: "대표자 이름", email: "이메일 주소 (예: name@example.com)", phone: "휴대전화 번호 (숫자 8~15자리)",
                 p_name: "이름", p_age: "만 나이", p_height: "신장 (80~230cm)", p_weight: "체중 (15~200kg)", p_foot: "신발 사이즈", p_footText: "신발 사이즈 (단위 포함)",
-                p_medical: "만성 질환·복용 약", p_glasses: "안경 착용", p_mask: "도수 마스크", consent_health: "참가 조건 확인", consent_norefund: "환불 불가 동의", consent_terms: "규정 동의" },
+                p_medical: "만성 질환·복용 약", p_glasses: "안경 착용", p_mask: "도수 마스크", consent_health: "참가 조건 확인", consent_norefund: "현장에서 참가하지 못할 때의 환불 동의", consent_terms: "규정 동의" },
       guardian: "15세 이하는 보호자와 함께 참가할 수 있습니다. 보호자도 참가자로 넣어 주십시오.",
       restored: "이 창에서 입력하던 내용을 다시 불러왔습니다. 동의 항목은 다시 확인해 주십시오.",
       fresh: "처음부터 다시 입력",
@@ -82,7 +82,7 @@
       required: "Please check the following:",
       fields: { date: "Date", time: "Meeting time", lead_name: "Lead guest's name", email: "Email address (e.g. name@example.com)", phone: "Mobile number (8 to 15 digits)",
                 p_name: "name", p_age: "age", p_height: "height (80–230 cm)", p_weight: "weight (15–200 kg)", p_foot: "shoe size", p_footText: "shoe size with the unit",
-                p_medical: "chronic condition or medication", p_glasses: "glasses", p_mask: "prescription mask", consent_health: "Participation conditions", consent_norefund: "No-refund agreement", consent_terms: "Policy agreement" },
+                p_medical: "chronic condition or medication", p_glasses: "glasses", p_mask: "prescription mask", consent_health: "Participation conditions", consent_norefund: "Refund terms if you cannot join on the day", consent_terms: "Policy agreement" },
       guardian: "Children aged 15 or under can take part with a parent or guardian. Please add the parent or guardian as a participant.",
       restored: "We have restored what you entered in this tab. Please confirm the consent items again.",
       fresh: "Clear and start again",
@@ -136,11 +136,38 @@
     });
   });
 
+  function fmtWhen(date, time) {
+    if (!date) return "";
+    var day = new Intl.DateTimeFormat(LANG === "en" ? "en-GB" : "ko-KR", { timeZone: "UTC", year: "numeric", month: "long", day: "numeric", weekday: "short" }).format(new Date(date + "T00:00:00Z"));
+    if (LANG === "ko") day = day.replace(/ (\S)$/, "($1)");
+    return time ? day + " " + time : day;
+  }
+  function fillRows(dl, rows) {
+    rows.forEach(function (r) {
+      var dt = document.createElement("dt"), dd = document.createElement("dd");
+      dt.textContent = r[0]; dd.textContent = r[1] || T.notYet;
+      if (!r[1]) dd.className = "hint";
+      dl.appendChild(dt); dl.appendChild(dd);
+    });
+  }
+
+  // 완료 페이지: 이 창에서 방금 접수한 예약이면 내용을 함께 보여 주고, 예약한 상품의 안내만 남긴다
+  function showBooked(b) {
+    var p = b && b.id === bk && CFG.PRODUCTS[b.product], dl = document.querySelector("[data-booked]");
+    if (!p || !dl) return;
+    fillRows(dl, [[T.sum.tour, p.name[LANG]], [T.sum.when, fmtWhen(b.date, b.time)], [T.sum.people, b.people + T.peopleUnit], [T.sum.total, fmtYen(p.price * b.people)]]);
+    dl.hidden = false;
+    document.querySelectorAll("[data-guide]").forEach(function (a) { a.hidden = a.getAttribute("data-guide") !== b.product; });
+  }
+
   // ---- thanks page: 결제 직후 바로 확인 요청 ----
   var bk = new URLSearchParams(location.search).get("b");
   if (bk && CFG.APPS_SCRIPT_URL && /thanks\.html$/.test(location.pathname)) {
     fetch(CFG.APPS_SCRIPT_URL + "?action=check&b=" + encodeURIComponent(bk)).catch(function () {});
-    try { sessionStorage.removeItem("tour-booking"); } catch (e) {}
+    try {
+      sessionStorage.removeItem("tour-booking");
+      showBooked(JSON.parse(sessionStorage.getItem("tour-booked") || "null"));
+    } catch (e) {}
     var idBox = document.querySelector("[data-booking-id]");
     if (idBox && /^CH[0-9A-Z]{6,20}$/.test(bk)) {
       idBox.querySelector("strong").textContent = bk;
@@ -235,10 +262,12 @@
     updateTotal();
   }
 
-  function radio(name, idx) {
+  // 화면 읽기 프로그램과 AI가 '예/아니요'만 읽지 않게 질문을 이름에 넣는다
+  function radio(name, idx, q) {
+    var label = function (a) { return ' aria-label="' + T.person + ' ' + idx + ' ' + q + ': ' + a + '"'; };
     return '<div class="radio-row" role="radiogroup" aria-labelledby="' + name + idx + '_label">' +
-      '<label><input type="radio" name="' + name + idx + '" value="yes" required> ' + T.yes + '</label>' +
-      '<label><input type="radio" name="' + name + idx + '" value="no"> ' + T.no + '</label></div>';
+      '<label><input type="radio" name="' + name + idx + '" value="yes" required' + label(T.yes) + '> ' + T.yes + '</label>' +
+      '<label><input type="radio" name="' + name + idx + '" value="no"' + label(T.no) + '> ' + T.no + '</label></div>';
   }
 
   function footOptions() {
@@ -265,10 +294,10 @@
         '<div class="field"><label for="p_weight' + idx + '">' + T.weight + '</label><input type="number" inputmode="decimal" step="any" id="p_weight' + idx + '" name="p_weight' + idx + '" min="15" max="200" required></div>' +
       '</div>' +
       '<div class="grid-2">' +
-        '<div class="field"><span class="label" id="p_glasses' + idx + '_label">' + T.glasses + '</span>' + radio("p_glasses", idx) + '</div>' +
-        '<div class="field"><span class="label" id="p_mask' + idx + '_label">' + T.mask + '</span>' + radio("p_mask", idx) + '</div>' +
+        '<div class="field"><span class="label" id="p_glasses' + idx + '_label">' + T.glasses + '</span>' + radio("p_glasses", idx, T.glasses) + '</div>' +
+        '<div class="field"><span class="label" id="p_mask' + idx + '_label">' + T.mask + '</span>' + radio("p_mask", idx, T.mask) + '</div>' +
       '</div>' +
-      '<div class="field"><span class="label" id="p_medical' + idx + '_label">' + T.medical + '</span>' + radio("p_medical", idx) + '</div>' +
+      '<div class="field"><span class="label" id="p_medical' + idx + '_label">' + T.medical + '</span>' + radio("p_medical", idx, T.medical) + '</div>' +
       '<div class="error age-error" hidden></div>' +
       '<ul class="papers" aria-live="polite" hidden></ul>';
     fs.addEventListener("input", function () { refreshParticipant(fs); });
@@ -314,20 +343,12 @@
     return ok;
   }
 
-  function whenText() {
-    if (!dateInput.value) return "";
-    var d = new Date(dateInput.value + "T00:00:00Z");
-    var day = new Intl.DateTimeFormat(LANG === "en" ? "en-GB" : "ko-KR", { timeZone: "UTC", year: "numeric", month: "long", day: "numeric", weekday: "short" }).format(d);
-    if (LANG === "ko") day = day.replace(/ (\S)$/, "($1)");
-    return timeSel.value ? day + " " + timeSel.value : day;
-  }
-
   // 결제 전에 날짜, 인원, 메일 주소를 한 번 더 보여 준다
   function updateTotal() {
     var n = parseInt(peopleSel.value, 10) || 0;
     var rows = [
       [T.sum.tour, product().name[LANG]],
-      [T.sum.when, whenText()],
+      [T.sum.when, fmtWhen(dateInput.value, timeSel.value)],
       [T.sum.people, n + T.peopleUnit],
       [T.sum.email, form.querySelector("[name=email]").value.trim()],
       [T.sum.total, fmtYen(product().price * n) + " (" + fmtYen(product().price) + " × " + n + ")"]
@@ -335,12 +356,7 @@
     totalEl.innerHTML = "";
     var h = document.createElement("strong"); h.textContent = T.sumTitle; totalEl.appendChild(h);
     var dl = document.createElement("dl");
-    rows.forEach(function (r) {
-      var dt = document.createElement("dt"); dt.textContent = r[0];
-      var dd = document.createElement("dd"); dd.textContent = r[1] || T.notYet;
-      if (!r[1]) dd.className = "hint";
-      dl.appendChild(dt); dl.appendChild(dd);
-    });
+    fillRows(dl, rows);
     totalEl.appendChild(dl);
   }
 
@@ -510,7 +526,10 @@
     })
       .then(function (r) { return r.json(); })
       .then(function (res) {
-        if (res && res.ok && res.checkoutUrl) { location.href = res.checkoutUrl; return; }
+        if (res && res.ok && res.checkoutUrl) {
+          try { sessionStorage.setItem("tour-booked", JSON.stringify({ id: res.bookingId, product: productSel.value, date: dateInput.value, time: timeSel.value, people: Number(peopleSel.value) })); } catch (e) {}
+          location.href = res.checkoutUrl; return;
+        }
         throw new Error((res && res.error) || "unknown");
       })
       .catch(function (err) {

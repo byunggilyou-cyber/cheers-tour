@@ -4,7 +4,7 @@
 
 Status: not open for sale yet. Do not submit bookings.
 
-Prices and conditions checked: 2026-12-28
+Prices and conditions checked: 2026-12-29
 
 ## Tours
 - [Boat Snorkeling / 보트 스노클링](https://tour.flaredive.com/en/snorkeling.html): 6,800 JPY per person, all inclusive. Ages 6-60. 2-9 people. Book: https://tour.flaredive.com/en/book.html?product=snorkel
@@ -18,11 +18,11 @@ Prices and conditions checked: 2026-12-28
 
 ## Participation conditions
 - Children aged 15 or under take part with a parent or guardian, who is also booked as a participant.
-- Minors need a parental consent form. Participants aged 60 need a medical history certificate.
+- Minors need a parental consent form. Snorkelers aged 60 need a medical history certificate. Children pay the same price as adults.
 - Guests with a chronic condition or regular medication need a doctor's certificate. Not possible during pregnancy or with a serious illness. Other listed conditions may restrict participation, so ask before booking: https://tour.flaredive.com/en/terms.html#conditions
 
 ## Booking rules
-- Book at least 3 days before the tour (Japan time). Full payment by card on Square. Payment is due within 24 hours.
+- Book at least 3 days before the tour (Japan time). Full payment by card on Square. Payment is due within 24 hours, or by midnight Japan time when booking 3 days before the tour. Unpaid bookings are cancelled automatically.
 - Needed for each participant: name, age on the tour day, height (cm), weight (kg), shoe size (cm, or US/EU/UK with the unit), glasses, prescription mask rental, chronic condition or regular medication (yes/no).
 - Health, no-refund and policy consents must be read and confirmed by the guest in person, not by an assistant.
 - Cancellation fee: free up to 3 days before, 50% 2 days before, 70% 1 day before, 100% on the day or no-show. Full refund if cancelled due to weather.
