@@ -24,6 +24,8 @@ let table = [],
   failMail = false,
   failDelete = false,
   failAppend = false,
+  resend = [],
+  resendReply = () => 200,
   cache = {};
 const props = {
   SHEET_ID: 'x',
@@ -87,8 +89,12 @@ const c = {
   },
   UrlFetchApp: {
     fetch: (u, o) => {
-      sq.push([o.method, u]);
       const res = (code, b) => ({ getResponseCode: () => code, getContentText: () => JSON.stringify(b) });
+      if (u === 'https://api.resend.com/emails') {
+        resend.push({ ...JSON.parse(o.payload), headers: o.headers });
+        return res(resendReply(resend.length), {});
+      }
+      sq.push([o.method, u]);
       if (o.method === 'post') {
         orders.push(JSON.parse(o.payload));
         const n = sq.length;
@@ -260,6 +266,8 @@ for (const lang of ['ko', 'en']) {
   assert.equal(hangul.test(m.subject + m.htmlBody + m.body), lang === 'ko');
   assert.equal(m.bcc, 'f@x.co');
   assert.equal(m.replyTo, 'tour@x.co');
+  assert.equal(m.name, lang === 'ko' ? '오키나와 스노클링·체험다이빙' : 'Okinawa Snorkeling & Discover Scuba');
+  assert(!/Flare/.test(m.subject + m.name));
   assert(m.body.includes('tour@x.co') && !m.body.includes('f@x.co'));
   assert(m.body.includes(lang === 'ko' ? '13,600엔' : '¥13,600'));
   assert(!/<\/?[a-z]/.test(m.body));
@@ -269,6 +277,35 @@ for (const lang of ['ko', 'en']) {
   assert.match(j, /当日確認: 保護者同意書/);
   assert(!hangul.test(j));
 }
+
+// 보내는 주소: 키와 주소가 모두 있을 때만 Resend로 보낸다. 응답이 없으면 같은 키로 한 번 더, 거절되면 구글 계정으로 보내고 알린다
+const confirmOne = (reply) => {
+  reset();
+  resend = [];
+  resendReply = reply;
+  post({ lang: 'en' });
+  paid[col(1, 'orderId')] = 1;
+  c.checkPayments();
+  assert(col(1, 'confirmMailAt'));
+  return [resend.length, mails.filter((x) => x.to === 'a@b.co').length, mails.filter((x) => /확인 필요/.test(x.subject)).length];
+};
+props.MAIL_FROM = 'tour@x.co';
+assert.deepEqual(confirmOne(() => 200), [0, 1, 0]);
+props.RESEND_API_KEY = 're_x';
+assert.deepEqual(confirmOne(() => 200), [1, 0, 0]);
+assert.equal(resend[0].from, 'Okinawa Snorkeling & Discover Scuba <tour@x.co>');
+assert.deepEqual([resend[0].to, resend[0].bcc, resend[0].reply_to], [['a@b.co'], ['f@x.co'], 'tour@x.co']);
+assert(resend[0].text.includes('¥13,600') && resend[0].html.includes('<table'));
+assert.equal(resend[0].headers.Authorization, 'Bearer re_x');
+const timeoutOnce = (n) => {
+  if (n === 1) throw Error('timeout');
+  return 200;
+};
+assert.deepEqual(confirmOne(timeoutOnce), [2, 0, 0]);
+assert.equal(resend[0].headers['Idempotency-Key'], resend[1].headers['Idempotency-Key']);
+assert.deepEqual(confirmOne(() => 403), [1, 1, 1]);
+delete props.MAIL_FROM;
+delete props.RESEND_API_KEY;
 
 // 시트에서 손으로 확정하면 남은 결제 링크를 지우고 확정 메일을 보낸다. 결제 전 취소는 cheers에 알리지 않는다
 const edit = (row, k, v) => {

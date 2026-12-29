@@ -27,7 +27,7 @@ var MIN_PEOPLE = 2, LEAD_DAYS = 3; // 최대 인원은 상품별 maxPeople
 var GUARDIAN_AGE = 15; // 이 나이 이하는 보호자(성인)와 함께 참가한다
 var ADULT_AGE = 18;
 var CERT_AGE = 60;     // 이 나이부터 병력 진단서가 필요하다
-var CODE_VERSION = '2026-12-29'; // 코드를 고칠 때마다 바꾼다. 웹 앱 주소 뒤에 ?action=version을 붙이면 지금 배포된 버전이 나온다
+var CODE_VERSION = '2026-12-29b'; // 코드를 고칠 때마다 바꾼다. 웹 앱 주소 뒤에 ?action=version을 붙이면 지금 배포된 버전이 나온다
 var TERMS_VERSION = '2026-12-29'; // 참가 조건·취소 규정·동의 문구를 고치면 날짜를 바꾼다. 예약마다 기록한다
 var MAX_PENDING = 3;  // 같은 이메일로 동시에 둘 수 있는 결제대기 건수
 var PAY_HOURS = 24;   // 결제 기한
@@ -657,6 +657,7 @@ function checkSetup() {
     var loc = square_('get', '/v2/locations/' + encodeURIComponent(prop_('SQUARE_LOCATION_ID'))).location;
     console.log('Square 연결: 정상 (' + loc.name + ', ' + loc.currency + ')');
   } catch (err) { console.log('Square 연결: 실패 ' + err.message); }
+  console.log('손님 메일을 보내는 주소: ' + (has('MAIL_FROM') && has('RESEND_API_KEY') ? prop_('MAIL_FROM') + ' (Resend)' : '스크립트를 실행하는 구글 계정'));
   console.log('시트 시간대: ' + SpreadsheetApp.openById(prop_('SHEET_ID')).getSpreadsheetTimeZone());
   console.log('자동 실행: ' + ScriptApp.getProjectTriggers().map(function (t) { return t.getHandlerFunction(); }).join(', '));
   console.log('오늘 더 보낼 수 있는 메일: ' + MailApp.getRemainingDailyQuota() + '통');

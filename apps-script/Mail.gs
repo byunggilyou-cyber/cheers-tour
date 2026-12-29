@@ -16,10 +16,11 @@ var ROLES = {
 
 var L = {
   ko: {
-    confirmSubject: '[Flare Dive] 예약이 확정되었습니다 - {product} {date} {time} (예약번호 {id})',
-    reminderSubject: '[Flare Dive] 모레 투어 안내 - {product} {date} {time}',
-    reviewSubject: '[Flare Dive] 투어는 즐거우셨습니까?',
-    hello: '{name} 님, 안녕하십니까. Flare Dive입니다.',
+    sender: '오키나와 스노클링·체험다이빙',
+    confirmSubject: '예약이 확정되었습니다 - {product} {date} {time} (예약번호 {id})',
+    reminderSubject: '모레 투어 안내 - {product} {date} {time}',
+    reviewSubject: '투어는 즐거우셨습니까?',
+    hello: '{name} 님, 안녕하십니까. 오키나와 스노클링·체험다이빙입니다.',
     confirmLead: '결제가 완료되어 아래와 같이 예약이 확정되었습니다.',
     reminderLead: '모레 투어 일정을 다시 안내해 드립니다.',
     papersTitle: '📄 투어 당일 서류를 지참해 주십시오',
@@ -46,12 +47,13 @@ var L = {
     contact: '문의: 메일에 답장하시거나 {email}으로 연락해 주십시오.',
     reviewBody: '어제 투어에 참가해 주셔서 감사합니다. 괜찮으시다면 후기를 남겨 주십시오. 다음 손님들에게 큰 도움이 됩니다.',
     reviewBtn: '후기 남기기',
-    sign: 'Flare Dive'
+    sign: '오키나와 스노클링·체험다이빙 (Flare Dive 운영)'
   },
   en: {
-    confirmSubject: '[Flare Dive] Booking confirmed - {product} {date} {time} (Booking {id})',
-    reminderSubject: '[Flare Dive] Your tour in two days - {product} {date} {time}',
-    reviewSubject: '[Flare Dive] How was your tour?',
+    sender: 'Okinawa Snorkeling & Discover Scuba',
+    confirmSubject: 'Booking confirmed - {product} {date} {time} (Booking {id})',
+    reminderSubject: 'Your tour in two days - {product} {date} {time}',
+    reviewSubject: 'How was your tour?',
     hello: 'Dear {name},',
     confirmLead: 'Thank you for your payment. Your booking is confirmed as follows.',
     reminderLead: 'This is a reminder of your tour in two days.',
@@ -79,7 +81,7 @@ var L = {
     contact: 'Questions: reply to this email or write to {email}.',
     reviewBody: 'Thank you for joining our tour yesterday. If you have a moment, we would be grateful for a review. It helps future guests a lot.',
     reviewBtn: 'Write a review',
-    sign: 'Flare Dive'
+    sign: 'Okinawa Snorkeling & Discover Scuba (by Flare Dive)'
   }
 };
 
@@ -165,9 +167,36 @@ function plain_(html) {
 }
 
 // 손님에게 보낸 메일은 숨은 참조로 Flare에도 남긴다.
-function send_(to, subject, html) {
+// MAIL_FROM과 RESEND_API_KEY가 모두 있으면 그 주소로 보낸다. 실패하면 구글 계정 주소로라도 보내고 Flare에 알린다.
+function send_(to, subject, html, t) {
+  var from = prop_('MAIL_FROM', '');
+  if (from && prop_('RESEND_API_KEY', '')) {
+    try {
+      resend_(from, to, subject, html, t);
+      return;
+    } catch (err) {
+      console.error('Resend 발송 실패: ' + err);
+      alertFlare_('resend', from + ' 주소로 메일을 보내지 못했습니다', '손님 메일은 ' + prop_('FLARE_EMAIL') + ' 주소로 대신 보냅니다. Resend의 키, 도메인 인증, 발송 한도를 확인해 주십시오.', err);
+    }
+  }
   MailApp.sendEmail({ to: to, bcc: prop_('FLARE_EMAIL'), subject: subject, body: plain_(html), htmlBody: html,
-                      name: prop_('SENDER_NAME', 'Flare Dive'), replyTo: contactEmail_() });
+                      name: t.sender, replyTo: contactEmail_() });
+}
+
+// 응답을 받지 못했을 때만 한 번 더 보낸다. 같은 Idempotency-Key를 쓰므로 두 통이 가지 않는다.
+function resend_(from, to, subject, html, t) {
+  var options = {
+    method: 'post',
+    contentType: 'application/json',
+    headers: { 'Authorization': 'Bearer ' + prop_('RESEND_API_KEY'), 'Idempotency-Key': Utilities.getUuid() },
+    payload: JSON.stringify({ from: t.sender + ' <' + from + '>', to: [to], bcc: [prop_('FLARE_EMAIL')], reply_to: contactEmail_(),
+                              subject: subject, html: html, text: plain_(html) }),
+    muteHttpExceptions: true
+  };
+  var res;
+  try { res = UrlFetchApp.fetch('https://api.resend.com/emails', options); }
+  catch (err) { res = UrlFetchApp.fetch('https://api.resend.com/emails', options); }
+  if (res.getResponseCode() >= 300) throw new Error('Resend ' + res.getResponseCode() + ': ' + res.getContentText());
 }
 
 // 손님에게 보여 주고 답장을 받는 주소. 알림과 사본은 FLARE_EMAIL로 간다
@@ -192,7 +221,7 @@ function sendConfirmation_(r) {
     head_(t.bringTitle) + '<p>' + esc_(t.bring) + '</p>' +
     head_(t.weatherTitle) + '<p>' + esc_(t.weather) + '</p>' +
     head_(t.cancelTitle) + '<p style="color:#c62828;font-weight:bold">' + esc_(t.cancel) + '</p>';
-  send_(r.email, fill_(t.confirmSubject, vars), wrap_(html, t));
+  send_(r.email, fill_(t.confirmSubject, vars), wrap_(html, t), t);
 }
 
 function sendReminder_(r) {
@@ -206,7 +235,7 @@ function sendReminder_(r) {
     papersBox_(r, t) +
     (r.product === 'diving' ? box_(t.flightTitle, t.flightBody, '#e8890c') : '') +
     guideBlock_(r, t);
-  send_(r.email, fill_(t.reminderSubject, vars), wrap_(html, t));
+  send_(r.email, fill_(t.reminderSubject, vars), wrap_(html, t), t);
 }
 
 function sendReviewRequest_(r) {
@@ -214,7 +243,7 @@ function sendReviewRequest_(r) {
   var html = '<p>' + esc_(fill_(t.hello, { name: r.leadName })) + '</p><p>' + esc_(t.reviewBody) + '</p>' +
     '<p><a href="' + prop_('REVIEW_URL') + '" style="display:inline-block;padding:10px 16px;border-radius:8px;background:#0a5d7a;color:#fff;text-decoration:none;font-weight:bold">' +
     esc_(t.reviewBtn) + '</a></p>';
-  send_(r.email, t.reviewSubject, wrap_(html, t));
+  send_(r.email, t.reviewSubject, wrap_(html, t), t);
 }
 
 // cheers 알림 (일본어)
