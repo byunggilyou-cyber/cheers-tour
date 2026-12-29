@@ -27,8 +27,8 @@ var MIN_PEOPLE = 2, LEAD_DAYS = 3; // 최대 인원은 상품별 maxPeople
 var GUARDIAN_AGE = 15; // 이 나이 이하는 보호자(성인)와 함께 참가한다
 var ADULT_AGE = 18;
 var CERT_AGE = 60;     // 이 나이부터 병력 진단서가 필요하다
-var CODE_VERSION = '2026-12-28'; // 코드를 고칠 때마다 바꾼다. 웹 앱 주소 뒤에 ?action=version을 붙이면 지금 배포된 버전이 나온다
-var TERMS_VERSION = '2026-12-28'; // 참가 조건·취소 규정·동의 문구를 고치면 날짜를 바꾼다. 예약마다 기록한다
+var CODE_VERSION = '2026-12-29'; // 코드를 고칠 때마다 바꾼다. 웹 앱 주소 뒤에 ?action=version을 붙이면 지금 배포된 버전이 나온다
+var TERMS_VERSION = '2026-12-29'; // 참가 조건·취소 규정·동의 문구를 고치면 날짜를 바꾼다. 예약마다 기록한다
 var MAX_PENDING = 3;  // 같은 이메일로 동시에 둘 수 있는 결제대기 건수
 var PAY_HOURS = 24;   // 결제 기한
 var PAY_MIN_MINUTES = 30; // 예약 마감 직전에 접수해도 보장하는 결제 시간
@@ -201,13 +201,20 @@ function addDays_(isoDate, n) {
   return d.toISOString().slice(0, 10);
 }
 
+// 달력에 있는 날짜이고 2년 안인지 확인한다. 2월 31일이나 연도를 잘못 쓴 날짜를 막는다
+function realDate_(s) {
+  var m = String(s).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return false;
+  var t = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+  return t.toISOString().slice(0, 10) === s && s <= addDays_(jstToday_(), 732);
+}
 function validate_(d) {
   d = d || {};
   if (d.lang !== 'ko' && d.lang !== 'en') throw guestError_('invalid request'); // 언어를 추측하지 않는다. 폼 언어로 메일을 보낸다
   var lang = d.lang;
   var p = PRODUCTS[d.product];
   if (!p) throw guestError_('invalid product');
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(d.date)) throw guestError_('invalid date');
+  if (!realDate_(d.date)) throw guestError_('invalid date');
   if (d.date < addDays_(jstToday_(), LEAD_DAYS)) throw guestError_('booking closes ' + LEAD_DAYS + ' days before the tour');
   if (TIMES.indexOf(d.time) < 0) throw guestError_('invalid time');
   if (isClosed_(d.date, d.time)) throw guestError_('closed');
