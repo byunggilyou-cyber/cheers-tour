@@ -18,12 +18,10 @@
       footText: "평소 신는 신발 사이즈 (단위 포함)",
       footHint: "환산하지 말고 단위와 함께 적어 주십시오. 예: US 남성 9, EU 42",
       footOpt: function (cm) { return cm + "cm (" + Math.round(cm * 10) + "mm)"; },
-      medical: {
-        snorkel: "실신이나 어지러움을 겪은 적이 있거나, 졸음·집중력 저하 주의가 있는 약을 복용 중입니까?",
-        diving: "만성 질환이 있거나 정기적으로 복용하는 약이 있습니까?"
-      },
-      needMedical: "의사 소견서를 지참하면 참가할 수 있습니다. 소견서가 없어 참가하지 못하면 환불되지 않습니다.",
-      needMinor: "미성년자는 보호자가 현장에서 PADI 서류에 함께 서명하면 참가할 수 있습니다. 보호자가 오지 않으시면 미리 문의해 주십시오. 보호자 서명이 없어 참가하지 못하면 환불되지 않습니다.",
+      medical: "만성 질환이 있거나 정기적으로 복용하는 약이 있습니까?",
+      needMedical: "의사 진단서를 지참해 주십시오. 아래 참가 조건에 적힌 질환은 참가가 제한될 수 있으니 예약 전에 문의해 주십시오. 진단서가 없어 참가하지 못하면 환불되지 않습니다.",
+      needSenior: "60세는 병력 진단서를 제출하면 참가할 수 있습니다. 투어 당일 지참해 주십시오.",
+      needMinor: "미성년자는 보호자 동의서를 제출하면 참가할 수 있습니다. 보호자가 함께 오시면 현장에서 작성하고, 오지 않으시면 미리 작성해 지참해 주십시오. 동의서가 없어 참가하지 못하면 환불되지 않습니다.",
       glasses: "안경 착용",
       mask: "도수 마스크 대여 희망",
       yes: "예",
@@ -33,7 +31,7 @@
       required: "다음 항목을 확인해 주십시오.",
       fields: { date: "날짜", time: "집합 시간", lead_name: "대표자 이름", email: "이메일 주소 (예: name@example.com)", phone: "휴대전화 번호 (숫자 8~15자리)",
                 p_name: "이름", p_age: "만 나이", p_height: "신장 (80~230cm)", p_weight: "체중 (15~200kg)", p_foot: "신발 사이즈", p_footText: "신발 사이즈 (단위 포함)",
-                p_medical: "건강 확인", p_glasses: "안경 착용", p_mask: "도수 마스크", consent_health: "참가 조건 확인", consent_norefund: "환불 불가 동의", consent_terms: "규정 동의" },
+                p_medical: "만성 질환·복용 약", p_glasses: "안경 착용", p_mask: "도수 마스크", consent_health: "참가 조건 확인", consent_norefund: "환불 불가 동의", consent_terms: "규정 동의" },
       guardian: "15세 이하는 보호자와 함께 참가할 수 있습니다. 보호자도 참가자로 넣어 주십시오.",
       restored: "이 창에서 입력하던 내용을 다시 불러왔습니다. 동의 항목은 다시 확인해 주십시오.",
       fresh: "처음부터 다시 입력",
@@ -71,12 +69,10 @@
       footText: "Your usual shoe size, with the unit",
       footHint: "Please do not convert it. Examples: US men's 9, US women's 7, EU 42",
       footOpt: function (cm) { return cm + " cm"; },
-      medical: {
-        snorkel: "Have you had fainting or dizzy spells, or do you take medication that warns of drowsiness or reduced alertness?",
-        diving: "Do you have a chronic condition or take medication regularly?"
-      },
-      needMedical: "You can take part with a doctor's written approval. If you cannot join because you do not have it, there is no refund.",
-      needMinor: "Minors can take part when a parent or guardian also signs the PADI form on site. If a parent or guardian is not coming, please contact us in advance. If the signature is missing and they cannot join, there is no refund.",
+      medical: "Do you have a chronic condition or take medication regularly?",
+      needMedical: "Please bring a doctor's certificate. The conditions listed below may restrict participation, so please contact us before booking. If you cannot join because the certificate is missing, there is no refund.",
+      needSenior: "Participants aged 60 can take part with a medical history certificate. Please bring it on the tour day.",
+      needMinor: "Minors can take part with a parental consent form. If a parent or guardian comes along, they fill it in on the day. If not, please bring a completed form. If they cannot join because the form is missing, there is no refund.",
       glasses: "Wears glasses",
       mask: "Wants a prescription mask (rental)",
       yes: "Yes",
@@ -86,7 +82,7 @@
       required: "Please check the following:",
       fields: { date: "Date", time: "Meeting time", lead_name: "Lead guest's name", email: "Email address (e.g. name@example.com)", phone: "Mobile number (8 to 15 digits)",
                 p_name: "name", p_age: "age", p_height: "height (80–230 cm)", p_weight: "weight (15–200 kg)", p_foot: "shoe size", p_footText: "shoe size with the unit",
-                p_medical: "health question", p_glasses: "glasses", p_mask: "prescription mask", consent_health: "Participation conditions", consent_norefund: "No-refund agreement", consent_terms: "Policy agreement" },
+                p_medical: "chronic condition or medication", p_glasses: "glasses", p_mask: "prescription mask", consent_health: "Participation conditions", consent_norefund: "No-refund agreement", consent_terms: "Policy agreement" },
       guardian: "Children aged 15 or under can take part with a parent or guardian. Please add the parent or guardian as a participant.",
       restored: "We have restored what you entered in this tab. Please confirm the consent items again.",
       fresh: "Clear and start again",
@@ -272,7 +268,7 @@
         '<div class="field"><span class="label" id="p_glasses' + idx + '_label">' + T.glasses + '</span>' + radio("p_glasses", idx) + '</div>' +
         '<div class="field"><span class="label" id="p_mask' + idx + '_label">' + T.mask + '</span>' + radio("p_mask", idx) + '</div>' +
       '</div>' +
-      '<div class="field"><span class="label" id="p_medical' + idx + '_label"></span>' + radio("p_medical", idx) + '</div>' +
+      '<div class="field"><span class="label" id="p_medical' + idx + '_label">' + T.medical + '</span>' + radio("p_medical", idx) + '</div>' +
       '<div class="error age-error" hidden></div>' +
       '<ul class="papers" aria-live="polite" hidden></ul>';
     fs.addEventListener("input", function () { refreshParticipant(fs); });
@@ -290,6 +286,7 @@
     var medical = fs.querySelector("[name=p_medical" + i + "]:checked");
     var notes = [];
     if (medical && medical.value === "yes") notes.push(T.needMedical);
+    if (age >= 60) notes.push(T.needSenior);
     if (age < 18) notes.push(T.needMinor);
     var ul = fs.querySelector(".papers");
     ul.innerHTML = notes.map(function (n) { return "<li>" + n + "</li>"; }).join("");
@@ -301,14 +298,6 @@
     var p = product();
     partBox.querySelectorAll(".age-hint").forEach(function (el) { el.textContent = "(" + p.minAge + "–" + p.maxAge + ")"; });
     partBox.querySelectorAll("input[name^=p_age]").forEach(function (el) { el.min = p.minAge; el.max = p.maxAge; });
-    // 건강 질문은 상품마다 다르다. 질문이 바뀌면 답을 다시 받는다
-    partBox.querySelectorAll("fieldset").forEach(function (fs) {
-      var q = fs.querySelector("[id^=p_medical][id$=_label]"), text = T.medical[productSel.value];
-      if (q.textContent === text) return;
-      q.textContent = text;
-      fs.querySelectorAll("[name^=p_medical]").forEach(function (r) { r.checked = false; });
-      refreshParticipant(fs);
-    });
     validateAges();
   }
 
@@ -379,7 +368,6 @@
     Object.keys(f).forEach(function (name) {
       if (name === "product" || name === "people" || !f[name]) return;
       if (name === "date" && f.date < dateInput.min) return;
-      if (/^p_medical/.test(name) && f.product !== productSel.value) return;
       var el = form.elements[name];
       if (!el) return;
       if (typeof el.length === "number" && !el.tagName) {

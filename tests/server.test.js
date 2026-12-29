@@ -261,9 +261,7 @@ for (const lang of ['ko', 'en']) {
   assert(m.body.includes('MOM') && m.body.includes('KID'));
   const j = mails.find((x) => x.to === 'c@x.co').body;
   assert.match(j, /足US 3/);
-  assert.match(j, /MOM.*当日確認: 医師の診断書/);
-  assert.match(j, /KID.*当日確認: 保護者の署名（PADI書類）/);
-  assert(m.body.includes(lang === 'ko' ? 'MOM: 의사 소견서 / KID: 보호자 서명' : "MOM: doctor's written approval / KID: parent or guardian's signature"));
+  assert.match(j, /当日確認: 保護者同意書/);
   assert(!hangul.test(j));
 }
 

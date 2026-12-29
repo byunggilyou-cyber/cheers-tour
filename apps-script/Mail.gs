@@ -22,11 +22,11 @@ var L = {
     hello: '{name} 님, 안녕하십니까. Flare Dive입니다.',
     confirmLead: '결제가 완료되어 아래와 같이 예약이 확정되었습니다.',
     reminderLead: '모레 투어 일정을 다시 안내해 드립니다.',
-    papersTitle: '📄 투어 당일까지 준비해 주십시오',
-    papers: { doctor: '의사 소견서', guardian: '보호자 서명' },
-    guardianNote: '보호자가 함께 오시면 현장에서 PADI 서류에 서명하시면 됩니다. 오지 않으시면 메일에 답장해 주십시오. 서명할 양식을 보내 드립니다.',
+    papersTitle: '📄 투어 당일 서류를 지참해 주십시오',
+    papers: { doctor: '의사 진단서', history: '병력 진단서', guardian: '보호자 동의서 (보호자가 함께 오시면 현장에서 작성)' },
+    papersNote: '서류가 없어 참가하지 못하면 환불되지 않습니다.',
     noRefundTitle: '⚠️ 건강·음주·서류 문제로 현장에서 참가할 수 없게 되면 환불되지 않습니다',
-    noRefundBody: '당일 건강 상태나 음주로 강사가 참가를 거절하거나, 보호자 서명이나 의사 소견서가 없어 참가하지 못하면 요금은 환불되지 않습니다.',
+    noRefundBody: '당일 건강 상태나 음주로 강사가 참가를 거절하거나, 보호자 동의서나 진단서가 없어 참가하지 못하면 요금은 환불되지 않습니다.',
     flightTitle: '✈️ 비행기 탑승은 다이빙 후 18시간이 지나면 가능합니다',
     flightBody: '다음 비행기 탑승이 다이빙 후 18시간 이후인지 확인해 주십시오.',
     rows: { id: '예약번호', product: '상품', date: '날짜', time: '집합 시간', people: '인원', total: '결제 금액', lead: '대표자', place: '집합 장소' },
@@ -55,11 +55,11 @@ var L = {
     hello: 'Dear {name},',
     confirmLead: 'Thank you for your payment. Your booking is confirmed as follows.',
     reminderLead: 'This is a reminder of your tour in two days.',
-    papersTitle: '📄 Please have these ready by the tour day',
-    papers: { doctor: "doctor's written approval", guardian: "parent or guardian's signature" },
-    guardianNote: 'A parent or guardian who comes along can sign the PADI form on site. If not, please reply to this email and we will send you the form to sign.',
-    noRefundTitle: '⚠️ No refund if you cannot join on the day because of health, alcohol or missing forms',
-    noRefundBody: "If the instructor declines your participation on site because of your health condition or alcohol, or you cannot join because a guardian's signature or doctor's approval is missing, the fee will not be refunded.",
+    papersTitle: '📄 Please bring these documents on the tour day',
+    papers: { doctor: "doctor's certificate", history: 'medical history certificate', guardian: 'parental consent form (filled in on the day if a parent or guardian comes along)' },
+    papersNote: 'If you cannot join because a document is missing, there is no refund.',
+    noRefundTitle: '⚠️ No refund if you cannot join on the day because of health, alcohol or missing documents',
+    noRefundBody: 'If the instructor declines your participation on site because of your health condition or alcohol, or you cannot join because a parental consent form or certificate is missing, the fee will not be refunded.',
     flightTitle: '✈️ You can fly 18 hours after diving',
     flightBody: 'Check that your next flight is at least 18 hours after your dive.',
     rows: { id: 'Booking no.', product: 'Tour', date: 'Date', time: 'Meeting time', people: 'Participants', total: 'Amount paid', lead: 'Lead guest', place: 'Meeting point' },
@@ -109,13 +109,12 @@ function box_(title, body, color) {
 
 // 참가자별로 필요한 서류. 없으면 아무것도 넣지 않는다
 function papersBox_(r, t) {
-  var lines = [], minor = false;
+  var lines = [];
   (r.participants || []).forEach(function (x) {
-    var need = papers_(x);
-    if (need.indexOf('guardian') >= 0) minor = true;
-    if (need.length) lines.push(x.name + ': ' + need.map(function (k) { return t.papers[k]; }).join(', '));
+    var need = papers_(x).map(function (k) { return t.papers[k]; });
+    if (need.length) lines.push(x.name + ': ' + need.join(', '));
   });
-  return lines.length ? box_(t.papersTitle, lines.join(' / ') + '.' + (minor ? ' ' + t.guardianNote : ''), '#e8890c') : '';
+  return lines.length ? box_(t.papersTitle, lines.join(' / ') + '.' + ' ' + t.papersNote, '#e8890c') : '';
 }
 
 function bookingTable_(r, t) {

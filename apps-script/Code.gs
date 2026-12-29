@@ -26,6 +26,7 @@ var TIMES = ['08:00', '10:00', '12:00', '14:00'];
 var MIN_PEOPLE = 2, LEAD_DAYS = 3; // 최대 인원은 상품별 maxPeople
 var GUARDIAN_AGE = 15; // 이 나이 이하는 보호자(성인)와 함께 참가한다
 var ADULT_AGE = 18;
+var CERT_AGE = 60;     // 이 나이부터 병력 진단서가 필요하다
 var CODE_VERSION = '2026-12-28'; // 코드를 고칠 때마다 바꾼다. 웹 앱 주소 뒤에 ?action=version을 붙이면 지금 배포된 버전이 나온다
 var TERMS_VERSION = '2026-12-28'; // 참가 조건·취소 규정·동의 문구를 고치면 날짜를 바꾼다. 예약마다 기록한다
 var MAX_PENDING = 3;  // 같은 이메일로 동시에 둘 수 있는 결제대기 건수
@@ -581,15 +582,16 @@ function footJa_(v) {
   return typeof v === 'number' ? v + 'cm' : String(v);
 }
 
-// PADI 서류 가운데 따로 챙겨야 하는 것. 면책 동의서는 전원이 현장에서 작성하므로 넣지 않는다
+// 당일 받아야 할 서류. cheers가 접수 때 확인한다
 function papers_(x) {
   var out = [];
   if (x.medical === 'yes') out.push('doctor');
+  if (x.age >= CERT_AGE) out.push('history');
   if (x.age < ADULT_AGE) out.push('guardian');
   return out;
 }
 function papersJa_(x) {
-  var name = { doctor: '医師の診断書', guardian: '保護者の署名（PADI書類）' };
+  var name = { doctor: '持病・服薬あり（医師の診断書）', history: '病歴診断書', guardian: '保護者同意書' };
   var list = papers_(x).map(function (k) { return name[k]; });
   return list.length ? ' / 当日確認: ' + list.join('、') : '';
 }

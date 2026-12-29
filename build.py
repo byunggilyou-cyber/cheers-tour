@@ -291,15 +291,15 @@ Prices and conditions checked: {CHECKED}
 
 ## Participation conditions
 - Children aged 15 or under take part with a parent or guardian, who is also booked as a participant.
-- Everyone fills in PADI forms on site: a liability release for snorkeling, a medical questionnaire and liability release for discover scuba. A parent or guardian also signs for minors.
-- A doctor's written approval is needed for snorkeling after fainting or dizzy spells or with medication that warns of drowsiness, and for discover scuba with a chronic condition or regular medication. Some conditions rule out participation: {BASE}/en/terms.html#conditions
+- Minors need a parental consent form. Participants aged 60 need a medical history certificate.
+- Guests with a chronic condition or regular medication need a doctor's certificate. Not possible during pregnancy or with a serious illness. Other listed conditions may restrict participation, so ask before booking: {BASE}/en/terms.html#conditions
 
 ## Booking rules
 - Book at least {cfg["lead"]} days before the tour (Japan time). Full payment by card on Square. Payment is due within 24 hours.
-- Needed for each participant: name, age on the tour day, height (cm), weight (kg), shoe size (cm, or US/EU/UK with the unit), glasses, prescription mask rental, health question (yes/no).
+- Needed for each participant: name, age on the tour day, height (cm), weight (kg), shoe size (cm, or US/EU/UK with the unit), glasses, prescription mask rental, chronic condition or regular medication (yes/no).
 - Health, no-refund and policy consents must be read and confirmed by the guest in person, not by an assistant.
 - Cancellation fee: free up to 3 days before, 50% 2 days before, 70% 1 day before, 100% on the day or no-show. Full refund if cancelled due to weather.
-- No refund if the guest cannot join on the day because of health, alcohol or missing forms.
+- No refund if the guest cannot join on the day because of health, alcohol or missing documents.
 - Fly 18 hours or more after discover scuba diving.
 
 ## Pages
