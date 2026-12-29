@@ -88,13 +88,7 @@ function setup() {
     .requireValueInList(Object.keys(STATUS).map(function (k) { return STATUS[k]; }), true).build();
   sh.getRange(2, statusCol, 1000, 1).setDataValidation(rule);
 
-  // 월별 정산 시트: 진행완료 인원 × cheers 지급액
-  var st = ss.getSheetByName('settlement') || ss.insertSheet('settlement');
-  st.clear();
-  st.getRange('A1').setValue('월별 정산 (상태가 진행완료인 예약만 집계)');
-  st.getRange('A2').setFormula(
-    '=QUERY(bookings!A:AD,"select year(F)*100+month(F)+1, E, sum(H), sum(L) where C = \'' + STATUS.DONE +
-    '\' group by year(F)*100+month(F)+1, E label year(F)*100+month(F)+1 \'연월(YYYYMM)\', sum(H) \'인원\', sum(L) \'cheers 지급액(엔)\'",1)');
+  setupSettlement_(ss);
 
   // 트리거
   ScriptApp.getProjectTriggers().forEach(function (t) { ScriptApp.deleteTrigger(t); });
@@ -102,6 +96,36 @@ function setup() {
   ScriptApp.newTrigger('dailyJobs').timeBased().atHour(9).everyDays(1).inTimezone(TZ).create();
   ScriptApp.newTrigger('refreshClosed').timeBased().everyMinutes(30).create();
   ScriptApp.newTrigger('onStatusEdit').forSpreadsheet(ss).onEdit().create();
+}
+
+// 정산 시트. 투어 매출을 플레어다이브와 따로 월별·연도별로 본다. 취소·기상중지를 뺀 예약을 투어 다음 날부터 더한다
+function setupSettlement_(ss) {
+  var st = ss.getSheetByName('정산') || ss.getSheetByName('settlement') || ss.insertSheet('정산');
+  st.setName('정산');
+  st.clear();
+  var month = 'year(F)*100+month(F)+1';
+  var tables = [
+    { cell: 'A', title: '연도별 합계', keys: ['year(F)'], heads: ['연도'] },
+    { cell: 'H', title: '월별 합계', keys: [month], heads: ['연월'] },
+    { cell: 'O', title: '월별·상품별 (cheers 청구서와 비교)', keys: [month, 'E'], heads: ['연월', '상품'] }
+  ];
+  var sums = [['count(A)', '예약 건수'], ['sum(H)', '인원'], ['sum(J)', '매출(엔)'], ['sum(L)', 'cheers 지급액(엔)'], ['sum(J)-sum(L)', 'Flare 몫(엔)']];
+  st.getRange('A1').setValue('투어 매출 정산').setFontWeight('bold').setFontSize(14);
+  st.getRange('A2').setValue('투어가 끝난 예약을 투어 날짜 기준으로 다음 날부터 자동으로 더합니다. 취소와 기상중지는 빠집니다. Flare 몫은 Square 수수료를 빼기 전 금액입니다. 취소 수수료로 받은 금액은 들어 있지 않습니다.');
+  var ended = "C = '" + STATUS.DONE + "' or ((C = '" + STATUS.CONFIRMED + "' or C = '" + STATUS.CHANGED + "') and F < date '\"&TEXT(TODAY(),\"yyyy-mm-dd\")&\"')";
+  tables.forEach(function (t) {
+    var keys = t.keys.join(', ');
+    var labels = t.keys.map(function (k, i) { return k + " '" + t.heads[i] + "'"; })
+      .concat(sums.map(function (x) { return x[0] + " '" + x[1] + "'"; })).join(', ');
+    st.getRange(t.cell + '4').setValue(t.title).setFontWeight('bold');
+    st.getRange(t.cell + '5').setFormula('=QUERY(' + SHEET_NAME + '!A:L,"select ' + keys + ', ' + sums.map(function (x) { return x[0]; }).join(', ') +
+      ' where ' + ended + ' group by ' + keys + ' order by ' + t.keys.map(function (k) { return k + ' desc'; }).join(', ') + ' label ' + labels + '",1)');
+  });
+  st.getRange('A5:U5').setFontWeight('bold');
+  ['H6:H', 'O6:O'].forEach(function (r) { st.getRange(r).setNumberFormat('0000"-"00'); });
+  ['D6:F', 'K6:M', 'S6:U'].forEach(function (r) { st.getRange(r).setNumberFormat('#,##0'); });
+  [5, 12, 20].forEach(function (c) { st.setColumnWidth(c, 130); });
+  st.setFrozenRows(5);
 }
 
 // ---------- 웹 앱 ----------
