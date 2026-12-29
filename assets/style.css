@@ -173,5 +173,14 @@ main { padding-bottom: 20px; }
 /* 고정 머리글이 이동한 제목을 가리지 않게 한다 */
 [id] { scroll-margin-top: 84px; }
 [hidden] { display: none !important; }
+/* 날짜: 숫자로 입력하고, 원하면 달력에서 고른다 */
+.date-row { display: flex; gap: 8px; }
+.date-row > input { flex: 1; min-width: 0; }
+.cal-btn { position: relative; flex: none; display: flex; align-items: center; padding: 0 16px; border: 1px solid var(--sea); border-radius: 9px; color: var(--sea); font-weight: 600; overflow: hidden; }
+.cal-btn input { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; opacity: 0; cursor: pointer; }
+#date-text { margin: 6px 0 0; }
+#date-text:empty { display: none; }
+#date-text:not(.bad) { color: var(--sea-dark); font-weight: 600; font-size: .95rem; }
+#date-text.bad { color: #b3261e; }
 form select + .hint { margin: 6px 0 0; }
 .agree-box p { margin: 8px 0 0; font-size: .92rem; }

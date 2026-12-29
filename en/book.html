@@ -76,20 +76,24 @@
         </select>
         <p class="hint">Snorkeling is ¥6,800 per person, ages 6–60. Discover scuba is ¥11,800 per person, ages 12–55.</p>
       </div>
-      <div class="grid-2">
-        <div class="field">
-          <label for="date">Date</label>
-          <input type="date" id="date" name="date" required>
+      <div class="field">
+        <label for="date">Date <span class="hint">8 digits, year first</span></label>
+        <div class="date-row">
+          <input type="text" inputmode="numeric" id="date" name="date" placeholder="20270311" maxlength="14" autocomplete="off" required aria-describedby="date-text">
+          <span class="cal-btn" aria-hidden="true">Calendar<input type="date" tabindex="-1" data-calendar></span>
         </div>
+        <p class="hint" id="date-text" aria-live="polite"></p>
+      </div>
+      <p class="hint closed-note" data-closed-note aria-live="polite"></p>
+      <div class="grid-2">
         <div class="field">
           <label for="time">Meeting time</label>
           <select id="time" name="time" required></select>
         </div>
-      </div>
-      <p class="hint closed-note" data-closed-note aria-live="polite"></p>
-      <div class="field">
-        <label for="people">Number of people <span class="hint" data-people-hint>(2–9)</span></label>
-        <select id="people" name="people" required></select>
+        <div class="field">
+          <label for="people">Number of people <span class="hint" data-people-hint>(2–9)</span></label>
+          <select id="people" name="people" required></select>
+        </div>
       </div>
     </fieldset>
 

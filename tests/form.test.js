@@ -75,7 +75,24 @@ const TEXT = {
     assert.equal(await page.evaluate(() => document.activeElement.name), 'date');
     if (shots) await page.locator('#form-status').screenshot({ path: `${shots}/missing_${lang}.png` });
 
-    await page.fill('#date', date);
+    // 날짜는 숫자로 바로 입력한다. 없는 날짜, 마감된 날짜, 연도를 잘못 쓴 날짜는 바로 알려 준다
+    const note = () => page.textContent('#date-text');
+    assert.equal(await page.getAttribute('#date', 'type'), 'text');
+    for (const wrong of ['20270231', '20720311', '20200101', '2027-3']) {
+      await page.fill('#date', wrong);
+      await page.locator('#date').blur();
+      assert.equal(await page.locator('#date-text.bad').count(), 1, wrong);
+    }
+    await page.fill('#date', '');
+    await page.locator('#date').pressSequentially(date.replace(/-/g, ''));
+    assert((await note()).includes(date.slice(0, 4)) && !(await page.locator('#date-text.bad').count()), await note());
+    await page.locator('#date').blur();
+    assert.equal(await page.inputValue('#date'), date);
+    // 달력에서 골라도 같은 칸에 들어간다
+    const other = new Date(Date.now() + 25 * 864e5).toISOString().slice(0, 10);
+    await page.locator('[data-calendar]').evaluate((el, v) => ((el.value = v), el.dispatchEvent(new Event('change', { bubbles: true }))), other);
+    assert.equal(await page.inputValue('#date'), other);
+    await page.fill('#date', date.split('-').map(Number).join('. ') + '.');
     await page.fill('#lead_name', 'A');
     await page.fill('#email', 'a@b.co');
     await page.fill('#phone', '+81 90-1234-5678');
@@ -132,6 +149,7 @@ const TEXT = {
     await page.waitForURL('**/robots.txt');
     assert.equal(sent.lang, lang);
     assert.equal(sent.product, 'diving');
+    assert.equal(sent.date, date);
     assert.equal(sent.participants[0].foot, 26.5);
     assert.equal(sent.participants[1].foot, 'US 9');
     assert.equal(sent.participants[1].medical, 'yes');

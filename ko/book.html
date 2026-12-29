@@ -76,20 +76,24 @@
         </select>
         <p class="hint">스노클링은 1인 6,800엔, 만 6~60세입니다. 체험다이빙은 1인 11,800엔, 만 12~55세입니다.</p>
       </div>
-      <div class="grid-2">
-        <div class="field">
-          <label for="date">날짜</label>
-          <input type="date" id="date" name="date" required>
+      <div class="field">
+        <label for="date">날짜 <span class="hint">연도부터 숫자 8자리</span></label>
+        <div class="date-row">
+          <input type="text" inputmode="numeric" id="date" name="date" placeholder="20270311" maxlength="14" autocomplete="off" required aria-describedby="date-text">
+          <span class="cal-btn" aria-hidden="true">달력<input type="date" tabindex="-1" data-calendar></span>
         </div>
+        <p class="hint" id="date-text" aria-live="polite"></p>
+      </div>
+      <p class="hint closed-note" data-closed-note aria-live="polite"></p>
+      <div class="grid-2">
         <div class="field">
           <label for="time">집합 시간</label>
           <select id="time" name="time" required></select>
         </div>
-      </div>
-      <p class="hint closed-note" data-closed-note aria-live="polite"></p>
-      <div class="field">
-        <label for="people">인원 <span class="hint" data-people-hint>(2~9명)</span></label>
-        <select id="people" name="people" required></select>
+        <div class="field">
+          <label for="people">인원 <span class="hint" data-people-hint>(2~9명)</span></label>
+          <select id="people" name="people" required></select>
+        </div>
       </div>
     </fieldset>
 

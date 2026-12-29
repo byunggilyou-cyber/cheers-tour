@@ -188,6 +188,8 @@ const cases = [
   ],
   [{ consents: {} }, /^consent/],
   [{ date: 'x' }, /^invalid date/],
+  [{ date: '2027-02-31' }, /^invalid date/],
+  [{ date: '2072-03-11' }, /^invalid date/],
 ];
 for (const [o, e] of cases) assert.match(post({ email: 'q@b.co', ...o }).error, e);
 assert.equal(c.footSize_('245'), '24.5cm');

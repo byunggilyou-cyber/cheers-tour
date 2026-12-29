@@ -201,13 +201,20 @@ function addDays_(isoDate, n) {
   return d.toISOString().slice(0, 10);
 }
 
+// 달력에 있는 날짜이고 2년 안인지 확인한다. 2월 31일이나 연도를 잘못 쓴 날짜를 막는다
+function realDate_(s) {
+  var m = String(s).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return false;
+  var t = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+  return t.toISOString().slice(0, 10) === s && s <= addDays_(jstToday_(), 732);
+}
 function validate_(d) {
   d = d || {};
   if (d.lang !== 'ko' && d.lang !== 'en') throw guestError_('invalid request'); // 언어를 추측하지 않는다. 폼 언어로 메일을 보낸다
   var lang = d.lang;
   var p = PRODUCTS[d.product];
   if (!p) throw guestError_('invalid product');
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(d.date)) throw guestError_('invalid date');
+  if (!realDate_(d.date)) throw guestError_('invalid date');
   if (d.date < addDays_(jstToday_(), LEAD_DAYS)) throw guestError_('booking closes ' + LEAD_DAYS + ' days before the tour');
   if (TIMES.indexOf(d.time) < 0) throw guestError_('invalid time');
   if (isClosed_(d.date, d.time)) throw guestError_('closed');
