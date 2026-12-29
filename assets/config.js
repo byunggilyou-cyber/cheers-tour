@@ -3,7 +3,7 @@ window.SITE_CONFIG = {
   // Google Apps Script 웹 앱 배포 URL (apps-script/README.md 참고)
   APPS_SCRIPT_URL: "https://script.google.com/macros/s/AKfycbzaZoySzSAV-je2zTPRga10fT5ji1CnyECpHy0Cpuqqgr6uAhtLUeOLlzbqsVaK2w/exec",
   // 고객 문의 이메일 (Flare Dive)
-  CONTACT_EMAIL: "snorkel@flaredive.com",
+  CONTACT_EMAIL: "marine-tour@flaredive.com",
   // 예약 마감: 투어일 기준 며칠 전까지 (일본 시간)
   BOOKING_LEAD_DAYS: 3,
   MIN_PEOPLE: 2,
