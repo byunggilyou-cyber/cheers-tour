@@ -1,7 +1,8 @@
-<!-- title: Book -->
+<!-- title: Book Okinawa Snorkeling or Discover Scuba -->
+<!-- desc: Book boat snorkeling or discover scuba diving in Ginowan, Okinawa. Choose a date and time up to 3 days before the tour and pay by card. -->
 <div class="wrap" style="max-width:720px">
   <h1 style="margin-top:32px">Book a tour</h1>
-  <p>Bookings close 3 days before the tour (Japan time). Enter your booking details and agree to the terms, and you will be taken to the Square payment page. Your booking is confirmed once payment is complete.</p>
+  <p>Bookings close 3 days before the tour (Japan time). Enter your booking details and agree to the terms, and you will be taken to the Square payment page. Your booking is confirmed once payment is complete. Payment is due within 24 hours, or by midnight Japan time if you book 3 days before the tour.</p>
   <p class="note">Bookings start from 2 people. Snorkeling takes up to 9 people and discover scuba up to 5. For discover scuba groups of 6 or more, please contact <a data-contact-email href="#"></a>.</p>
 
   <form id="booking-form" novalidate>
@@ -52,7 +53,7 @@
     </fieldset>
 
     <h2 style="margin-top:8px">Participants</h2>
-    <p class="note">Used to prepare equipment and arrange insurance. Please enter details for everyone, including the lead guest.</p>
+    <p class="note">Used to prepare equipment, arrange insurance and check the participation conditions. Please enter details for everyone, including the lead guest.</p>
     <div id="participants"></div>
 
     <div class="field">
@@ -60,21 +61,23 @@
       <textarea id="note" name="note" rows="3"></textarea>
     </div>
 
-    <div style="position:absolute;left:-9999px" aria-hidden="true">
-      <label>Website <input type="text" name="website" tabindex="-1" autocomplete="off"></label>
+    <div class="agree-box">
+      <h3>Participation conditions</h3>
+      <!-- include: terms.html#conditions ul -->
+      <h3>Cancellation fees</h3>
+      <!-- include: terms.html#cancel table -->
     </div>
-
     <div class="warn">
-      <strong>No refund if you cannot join on the day for health or alcohol reasons</strong>
-      If the instructor declines your participation on site because of your health condition or alcohol, the fee will not be refunded. Please check the <a href="terms.html#conditions">participation conditions</a> before paying.
+      <strong>No refund if you cannot join on the day because of health, alcohol or missing documents</strong>
+      If the instructor declines your participation on site because of your health condition or alcohol, or you cannot join because a parental consent form or certificate is missing, the fee will not be refunded. Please check the <a href="terms.html#conditions">participation conditions</a> before paying.
     </div>
 
-    <label class="check"><input type="checkbox" name="consent_health" data-consent> <span>All participants have read the <a href="terms.html#conditions" target="_blank">participation conditions</a>, have none of the listed health issues, and will not drink alcohol on the tour day.</span></label>
-    <label class="check"><input type="checkbox" name="consent_norefund" data-consent> <span>I agree that there is no refund if participation is declined on site for health or alcohol reasons.</span></label>
+    <label class="check"><input type="checkbox" name="consent_health" data-consent> <span>All participants have read and meet the <a href="terms.html#conditions" target="_blank">participation conditions</a>, and will not drink alcohol on the tour day. Any certificate or parental consent form needed will be brought on the day.</span></label>
+    <label class="check"><input type="checkbox" name="consent_norefund" data-consent> <span>I agree that there is no refund if participation is declined on site for health or alcohol reasons, or if a required document is missing.</span></label>
     <label class="check"><input type="checkbox" name="consent_terms" data-consent> <span>I understand that Flare Dive sells this tour and Dive Shop cheers runs it, and I agree to the <a href="terms.html#cancel" target="_blank">cancellation and refund policy</a> and the <a href="terms.html#privacy" target="_blank">privacy policy</a>.</span></label>
 
     <div class="total" id="total"></div>
-    <button type="submit" class="btn block" id="submit-btn" disabled>Continue to payment</button>
+    <button type="submit" class="btn block" id="submit-btn">Continue to payment</button>
     <div id="form-status" class="form-status" role="status"></div>
     <p class="note">Payment is processed on Square's secure checkout page. Flare Dive does not store your card number.</p>
   </form>

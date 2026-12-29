@@ -7,6 +7,7 @@
  *     손님 확정 메일 + cheers 알림 메일을 보낸다
  *  3. dailyJobs (매일 오전): 2일 전 리마인드, 다음 날 후기 요청
  *  4. onStatusEdit (시트 편집): 상태를 '변경'·'취소'·'기상중지'로 바꾸면 cheers에 다시 알린다
+ *     날짜·시간·인원·참가자 칸을 고치면 공유 일정에 바로 반영한다
  *  6. TimeTree (TIMETREE_EMAIL 등을 넣은 경우): 같은 시점에 cheers 공유 TimeTree에도
  *     일정을 만들고 고치고 지운다. 실패하면 FLARE_EMAIL로 '수동 입력 필요' 메일을 보낸다 (TimeTree.gs)
  *  5. 공유 캘린더 (CALENDAR_ID를 넣은 경우): 확정되면 일정을 만들고, 변경되면 고치고,
@@ -23,6 +24,14 @@ var PRODUCTS = {
 };
 var TIMES = ['08:00', '10:00', '12:00', '14:00'];
 var MIN_PEOPLE = 2, LEAD_DAYS = 3; // 최대 인원은 상품별 maxPeople
+var GUARDIAN_AGE = 15; // 이 나이 이하는 보호자(성인)와 함께 참가한다
+var ADULT_AGE = 18;
+var CERT_AGE = 60;     // 이 나이부터 병력 진단서가 필요하다
+var CODE_VERSION = '2026-12-28'; // 코드를 고칠 때마다 바꾼다. 웹 앱 주소 뒤에 ?action=version을 붙이면 지금 배포된 버전이 나온다
+var TERMS_VERSION = '2026-12-28'; // 참가 조건·취소 규정·동의 문구를 고치면 날짜를 바꾼다. 예약마다 기록한다
+var MAX_PENDING = 3;  // 같은 이메일로 동시에 둘 수 있는 결제대기 건수
+var PAY_HOURS = 24;   // 결제 기한
+var PAY_MIN_MINUTES = 30; // 예약 마감 직전에 접수해도 보장하는 결제 시간
 var TZ = 'Asia/Tokyo';
 var SHEET_NAME = 'bookings';
 var SQUARE_VERSION = '2025-10-16';
@@ -34,8 +43,22 @@ var COLUMNS = [
   'bookingId', 'createdAt', 'status', 'lang', 'product', 'date', 'time', 'people',
   'unitPrice', 'total', 'cheersUnit', 'cheersTotal', 'leadName', 'email', 'phone', 'messenger',
   'participants', 'note', 'paymentLinkId', 'orderId', 'checkoutUrl', 'paidAt',
-  'confirmMailAt', 'cheersNotifiedAt', 'reminderAt', 'reviewAt', 'memo', 'calendarEventId', 'timetreeEventId', 'timetreeStatus'
+  'confirmMailAt', 'cheersNotifiedAt', 'reminderAt', 'reviewAt', 'memo', 'calendarEventId', 'timetreeEventId', 'timetreeStatus',
+  'consentAt', 'termsVersion', 'requestKey'
 ];
+// 글자로 저장하는 칸. 그냥 넣으면 시트가 전화번호를 숫자나 수식으로, 접수 시각을 날짜로 바꾼다.
+var TEXT_COLUMNS = ['createdAt', 'leadName', 'email', 'phone', 'messenger', 'participants', 'note'];
+// 시트 첫 줄에 보이는 이름. 코드는 순서로 읽으므로 열을 옮기거나 지우지 않는다.
+var LABELS = {
+  bookingId: '예약번호', createdAt: '접수 시각', status: '상태', lang: '언어', product: '상품', date: '날짜', time: '집합 시간', people: '인원',
+  unitPrice: '1인 요금(엔)', total: '결제 금액(엔)', cheersUnit: 'cheers 1인(엔)', cheersTotal: 'cheers 합계(엔)',
+  leadName: '대표자', email: '이메일', phone: '전화', messenger: '메신저', participants: '참가자', note: '요청 사항',
+  paymentLinkId: '결제 링크 ID', orderId: 'Square 주문 ID', checkoutUrl: '결제 주소', paidAt: '결제 확인', confirmMailAt: '확정 메일',
+  cheersNotifiedAt: 'cheers 알림', reminderAt: '2일 전 안내', reviewAt: '후기 요청', memo: '메모', calendarEventId: '구글 일정 ID',
+  timetreeEventId: 'TimeTree 일정 ID', timetreeStatus: 'TimeTree 상태', consentAt: '동의 시각', termsVersion: '동의한 규정', requestKey: '중복 확인용'
+};
+// 시트에서 이 칸을 고치면 확정된 예약의 공유 일정에도 바로 반영한다.
+var SYNC_COLUMNS = ['date', 'time', 'people', 'leadName', 'phone', 'participants', 'note'];
 var TOUR_MINUTES = 165; // 집합부터 해산까지 약 2시간 45분
 
 // ---------- 설정 ----------
@@ -56,8 +79,9 @@ function sheet_() {
 // ---------- 최초 1회 실행 ----------
 function setup() {
   var ss = SpreadsheetApp.openById(prop_('SHEET_ID'));
+  ss.setSpreadsheetTimeZone(TZ); // 시트 시간대가 다르면 날짜가 하루 밀린다
   var sh = ss.getSheetByName(SHEET_NAME) || ss.insertSheet(SHEET_NAME);
-  sh.getRange(1, 1, 1, COLUMNS.length).setValues([COLUMNS]).setFontWeight('bold');
+  writeHeader_(sh);
   sh.setFrozenRows(1);
   var statusCol = COLUMNS.indexOf('status') + 1;
   var rule = SpreadsheetApp.newDataValidation()
@@ -83,35 +107,77 @@ function setup() {
 // ---------- 웹 앱 ----------
 function doPost(e) {
   try {
-    var data = JSON.parse(e.postData.contents);
-    if (data.website) return json_({ ok: false, error: 'rejected' }); // honeypot
+    var data;
+    try { data = JSON.parse(e.postData.contents); } catch (err) { throw guestError_('invalid request'); }
     var b = validate_(data);
+    b.requestKey = requestKey_(b);
     var lock = LockService.getScriptLock();
     lock.waitLock(20000);
     try {
+      // 같은 내용을 다시 보내면 새로 만들지 않고 먼저 만든 결제 링크를 돌려준다
+      var pending = rows_().filter(function (r) { return r.status === STATUS.PENDING; });
+      var same = pending.filter(function (r) { return r.requestKey === b.requestKey && r.checkoutUrl && Date.now() < deadlineOf_(r); })[0];
+      if (same) return json_({ ok: true, bookingId: same.bookingId, checkoutUrl: same.checkoutUrl });
+      if (pendingCount_(b.email, pending) >= MAX_PENDING) throw guestError_('too many pending');
       b.bookingId = newId_();
       var link = createPaymentLink_(b);
       b.paymentLinkId = link.id;
       b.orderId = link.order_id;
       b.checkoutUrl = link.url;
-      appendBooking_(b);
+      try {
+        appendBooking_(b);
+      } catch (err) {
+        // 기록하지 못한 예약이 결제되지 않게 링크를 지운다
+        deletePaymentLink_(link.id);
+        throw err;
+      }
     } finally {
       lock.releaseLock();
     }
     return json_({ ok: true, bookingId: b.bookingId, checkoutUrl: b.checkoutUrl });
   } catch (err) {
     console.error(err);
-    return json_({ ok: false, error: String(err.message || err) });
+    if (err && err.guest) return json_({ ok: false, error: err.message });
+    alertFlare_('doPost', '예약 접수 실패', '손님이 예약을 보냈지만 접수하지 못했습니다. 손님 화면에는 다시 시도하거나 이메일로 문의하라는 안내가 나갔습니다.', err);
+    return json_({ ok: false, error: 'server' });
   }
+}
+
+// 손님이 고칠 수 있는 오류. 이 문구만 화면으로 보낸다.
+function guestError_(message) {
+  var err = new Error(message);
+  err.guest = true;
+  return err;
+}
+
+function requestKey_(b) {
+  var text = JSON.stringify([b.lang, b.product, b.date, b.time, b.leadName, b.email, b.phone, b.messenger, b.participants, b.note]);
+  return Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, text, Utilities.Charset.UTF_8));
+}
+
+// 자동 처리에 실패하면 Flare에 알린다. 같은 종류는 1시간에 한 번만 보낸다.
+function alertFlare_(kind, title, body, err) {
+  try {
+    var cache = CacheService.getScriptCache();
+    if (cache.get('alert_' + kind)) return;
+    MailApp.sendEmail({ to: prop_('FLARE_EMAIL'), subject: '[확인 필요] ' + title,
+      body: body + '\n\n오류: ' + String((err && err.message) || err), name: prop_('SENDER_NAME', 'Flare Dive') });
+    cache.put('alert_' + kind, '1', 3600);
+  } catch (e) { console.error('알림 메일 실패: ' + e); }
 }
 
 // 결제 후 감사 페이지에서 즉시 확인할 때 쓴다: ?action=check&b=예약번호
 function doGet(e) {
   var p = (e && e.parameter) || {};
   if (p.action === 'check' && p.b) {
-    var status = checkOne_(String(p.b));
-    return json_({ ok: true, status: status });
+    try {
+      return json_({ ok: true, status: checkOne_(String(p.b)) });
+    } catch (err) {
+      console.error(err);
+      return json_({ ok: false, error: 'server' }); // 5분마다 도는 checkPayments가 다시 확인한다
+    }
   }
+  if (p.action === 'version') return json_({ ok: true, version: CODE_VERSION });
   // 예약 폼이 휴무 시간대를 받아 간다: ?action=closed
   if (p.action === 'closed') {
     var closed = {};
@@ -136,37 +202,57 @@ function addDays_(isoDate, n) {
 }
 
 function validate_(d) {
-  var lang = d.lang === 'en' ? 'en' : 'ko';
+  d = d || {};
+  if (d.lang !== 'ko' && d.lang !== 'en') throw guestError_('invalid request'); // 언어를 추측하지 않는다. 폼 언어로 메일을 보낸다
+  var lang = d.lang;
   var p = PRODUCTS[d.product];
-  if (!p) throw new Error('invalid product');
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(d.date)) throw new Error('invalid date');
-  if (d.date < addDays_(jstToday_(), LEAD_DAYS)) throw new Error('booking closes ' + LEAD_DAYS + ' days before the tour');
-  if (TIMES.indexOf(d.time) < 0) throw new Error('invalid time');
-  if (isClosed_(d.date, d.time)) throw new Error('closed');
+  if (!p) throw guestError_('invalid product');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d.date)) throw guestError_('invalid date');
+  if (d.date < addDays_(jstToday_(), LEAD_DAYS)) throw guestError_('booking closes ' + LEAD_DAYS + ' days before the tour');
+  if (TIMES.indexOf(d.time) < 0) throw guestError_('invalid time');
+  if (isClosed_(d.date, d.time)) throw guestError_('closed');
   var n = Number(d.people);
-  if (!(n >= MIN_PEOPLE && n <= p.maxPeople)) throw new Error('people must be ' + MIN_PEOPLE + '-' + p.maxPeople);
-  if (!d.participants || d.participants.length !== n) throw new Error('participants mismatch');
+  if (n % 1 !== 0 || !(n >= MIN_PEOPLE && n <= p.maxPeople)) throw guestError_('people must be ' + MIN_PEOPLE + '-' + p.maxPeople);
+  if (!d.participants || d.participants.length !== n) throw guestError_('participants mismatch');
   d.participants.forEach(function (x, i) {
-    if (!x.name) throw new Error('participant ' + (i + 1) + ': name');
-    if (!(x.age >= p.minAge && x.age <= p.maxAge)) throw new Error('participant ' + (i + 1) + ': age ' + p.minAge + '-' + p.maxAge);
-    ['height', 'weight', 'foot'].forEach(function (k) { if (!(x[k] > 0)) throw new Error('participant ' + (i + 1) + ': ' + k); });
-    if (['yes', 'no'].indexOf(x.glasses) < 0 || ['yes', 'no'].indexOf(x.mask) < 0) throw new Error('participant ' + (i + 1) + ': glasses/mask');
+    x = x || {};
+    if (!String(x.name || '').trim()) throw guestError_('participant ' + (i + 1) + ': name');
+    if (!(x.age >= p.minAge && x.age <= p.maxAge)) throw guestError_('participant ' + (i + 1) + ': age ' + p.minAge + '-' + p.maxAge);
+    ['height', 'weight'].forEach(function (k) { if (!(x[k] > 0)) throw guestError_('participant ' + (i + 1) + ': ' + k); });
+    if (!footSize_(x.foot)) throw guestError_('participant ' + (i + 1) + ': foot');
+    if (['yes', 'no'].indexOf(x.glasses) < 0 || ['yes', 'no'].indexOf(x.mask) < 0) throw guestError_('participant ' + (i + 1) + ': glasses/mask');
+    if (['yes', 'no'].indexOf(x.medical) < 0) throw guestError_('participant ' + (i + 1) + ': medical');
   });
-  if (!d.leadName || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.email || '') || !d.phone) throw new Error('contact');
+  var adults = d.participants.filter(function (x) { return x.age >= ADULT_AGE; }).length;
+  if (!adults && d.participants.some(function (x) { return x.age <= GUARDIAN_AGE; })) throw guestError_('guardian');
+  var digits = String(d.phone || '').replace(/\D/g, '');
+  if (!String(d.leadName || '').trim() || !/^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$/.test(String(d.email || '').trim()) ||
+      digits.length < 8 || digits.length > 15) throw guestError_('contact');
   var c = d.consents || {};
-  if (!(c.health && c.noRefund && c.terms)) throw new Error('consent required');
+  if (!(c.health && c.noRefund && c.terms)) throw guestError_('consent required');
 
   return {
     lang: lang, product: d.product, date: d.date, time: d.time, people: n,
     unitPrice: p.price, total: p.price * n, cheersUnit: p.cheers, cheersTotal: p.cheers * n,
-    leadName: String(d.leadName).slice(0, 100), email: String(d.email).slice(0, 200),
+    leadName: String(d.leadName).trim().slice(0, 100), email: String(d.email).trim().slice(0, 200),
     phone: String(d.phone).slice(0, 50), messenger: String(d.messenger || '').slice(0, 100),
     participants: d.participants.map(function (x) {
-      return { name: String(x.name).slice(0, 100), age: Number(x.age), height: Number(x.height),
-               weight: Number(x.weight), foot: Number(x.foot), glasses: x.glasses, mask: x.mask };
+      return { name: String(x.name).trim().slice(0, 100), age: Number(x.age), height: Number(x.height),
+               weight: Number(x.weight), foot: footSize_(x.foot), glasses: x.glasses, mask: x.mask, medical: x.medical };
     }),
     note: String(d.note || '').slice(0, 1000)
   };
+}
+
+// 발 사이즈: cm 숫자(15~35) 또는 단위가 있는 글자(예: "US 9", "EU 42"). 단위를 알 수 없으면 빈 값을 돌려준다.
+function footSize_(v) {
+  var s = String(v === undefined || v === null ? '' : v).trim().slice(0, 30);
+  var n = Number(s);
+  if (s && !isNaN(n)) {
+    if (n >= 150 && n <= 350) n = n / 10; // mm로 적은 경우
+    return n >= 15 && n <= 35 ? n + 'cm' : '';
+  }
+  return /\d/.test(s) && /[A-Za-z]/.test(s) ? s : '';
 }
 
 function newId_() {
@@ -205,7 +291,7 @@ function createPaymentLink_(b) {
       location_id: prop_('SQUARE_LOCATION_ID'),
       reference_id: b.bookingId,
       line_items: [{
-        name: p.name[b.lang] + ' ' + b.date + ' ' + b.time,
+        name: p.name.en + ' ' + b.date + ' ' + b.time + ' (' + b.bookingId + ')', // 카드 명세와 영수증용. 언어와 상관없이 영문, 손님 이름은 넣지 않는다
         quantity: String(b.people),
         base_price_money: { amount: p.price, currency: 'JPY' },
         note: b.bookingId
@@ -214,7 +300,7 @@ function createPaymentLink_(b) {
     checkout_options: {
       redirect_url: site + '/' + b.lang + '/thanks.html?b=' + encodeURIComponent(b.bookingId),
       ask_for_shipping_address: false,
-      merchant_support_email: prop_('FLARE_EMAIL')
+      merchant_support_email: contactEmail_()
     },
     pre_populated_data: { buyer_email: b.email },
     payment_note: b.bookingId
@@ -231,14 +317,47 @@ function isOrderPaid_(orderId) {
 }
 
 // ---------- 시트 ----------
-function appendBooking_(b) {
-  var row = COLUMNS.map(function (c) {
-    if (c === 'createdAt') return Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm:ss');
-    if (c === 'status') return STATUS.PENDING;
-    if (c === 'participants') return JSON.stringify(b.participants);
-    return b[c] !== undefined ? b[c] : '';
+function writeHeader_(sh) {
+  sh.getRange(1, 1, 1, COLUMNS.length).setValues([COLUMNS.map(function (c) { return LABELS[c]; })]).setFontWeight('bold');
+}
+
+// 참가자 칸은 사람이 읽고 고칠 수 있는 글로 저장하고, 같은 글을 다시 읽어 메일과 일정에 쓴다. 한 줄에 한 명이다.
+// 예: HONG GILDONG | 30세 | 키 175cm | 몸무게 70kg | 신발 27cm | 안경 없음 | 도수 마스크 없음 | 질환·약 없음
+function participantsText_(list) {
+  var yn = function (v) { return v === 'yes' ? '있음' : '없음'; };
+  return list.map(function (x) {
+    return [x.name.replace(/[|\n\r]/g, ' '), x.age + '세', '키 ' + x.height + 'cm', '몸무게 ' + x.weight + 'kg', '신발 ' + x.foot.replace(/[|\n\r]/g, ' '),
+            '안경 ' + yn(x.glasses), '도수 마스크 ' + yn(x.mask), '질환·약 ' + yn(x.medical)].join(' | ');
+  }).join('\n');
+}
+function parseParticipants_(text) {
+  text = String(text || '').trim();
+  if (text.charAt(0) === '[') { try { return JSON.parse(text); } catch (e) { return []; } } // 예전 예약
+  return text.split('\n').filter(function (line) { return line.trim(); }).map(function (line) {
+    var cells = line.split('|').map(function (c) { return c.trim(); });
+    var get = function (label) {
+      var c = cells.filter(function (x) { return x.indexOf(label + ' ') === 0; })[0];
+      return c ? c.slice(label.length + 1).trim() : '';
+    };
+    var yn = function (label) { return get(label) === '있음' ? 'yes' : 'no'; };
+    return { name: cells[0], age: parseFloat(cells[1]) || '', height: parseFloat(get('키')) || '', weight: parseFloat(get('몸무게')) || '', foot: get('신발'),
+             glasses: yn('안경'), mask: yn('도수 마스크'), medical: yn('질환·약') };
   });
-  sheet_().appendRow(row);
+}
+
+function appendBooking_(b) {
+  var at = now_();
+  var row = COLUMNS.map(function (c) {
+    if (c === 'status') return STATUS.PENDING;
+    if (c === 'consentAt') return at;
+    if (c === 'termsVersion') return 'v' + TERMS_VERSION;
+    var v = c === 'participants' ? participantsText_(b.participants) : c === 'createdAt' ? at : b[c];
+    if (v === undefined || v === null || v === '') return '';
+    return TEXT_COLUMNS.indexOf(c) >= 0 ? "'" + v : v;
+  });
+  var sh = sheet_();
+  if (sh.getRange(1, COLUMNS.length).getValue() !== LABELS[COLUMNS[COLUMNS.length - 1]]) writeHeader_(sh);
+  sh.appendRow(row);
 }
 
 function rows_() {
@@ -250,7 +369,7 @@ function rows_() {
     COLUMNS.forEach(function (c, j) { o[c] = values[i][j]; });
     if (o.date instanceof Date) o.date = Utilities.formatDate(o.date, TZ, 'yyyy-MM-dd');
     if (o.time instanceof Date) o.time = Utilities.formatDate(o.time, TZ, 'HH:mm');
-    try { o.participants = JSON.parse(o.participants || '[]'); } catch (e) { o.participants = []; }
+    o.participants = parseParticipants_(o.participants);
     out.push(o);
   }
   return out;
@@ -266,7 +385,15 @@ function checkPayments() {
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(10000)) return;
   try {
-    rows_().forEach(function (r) { if (r.status === STATUS.PENDING) processPending_(r); });
+    rows_().forEach(function (r) {
+      try {
+        if (r.status === STATUS.PENDING) processPending_(r);
+        else if (r.status === STATUS.CONFIRMED && r.paidAt && !r.confirmMailAt) notifyConfirmed_(r); // 못 보낸 확정 메일을 다시 보낸다
+      } catch (err) {
+        console.error('결제 확인 실패 ' + r.bookingId + ': ' + err);
+        alertFlare_('check_' + r.bookingId, '결제 확인 실패 ' + r.bookingId, '예약 한 건의 결제를 확인하지 못했습니다. 5분마다 다시 확인합니다. Square 대시보드에서 결제 여부를 확인해 주십시오.', err);
+      }
+    });
   } finally {
     lock.releaseLock();
   }
@@ -289,24 +416,70 @@ function processPending_(r) {
   if (!r.orderId) return;
   if (isOrderPaid_(r.orderId)) {
     r.status = STATUS.CONFIRMED;
+    r.paidAt = now_();
     setCell_(r._row, 'status', STATUS.CONFIRMED);
-    setCell_(r._row, 'paidAt', now_());
-    sendConfirmation_(r);
-    setCell_(r._row, 'confirmMailAt', now_());
-    try {
-      sendCheersNotice_(r, 'new');
-      setCell_(r._row, 'cheersNotifiedAt', now_());
-    } catch (e) { console.error('cheers 알림 메일 실패 ' + r.bookingId + ': ' + e); }
-    syncCalendar_(r);
-    syncTimeTree_(r);
+    setCell_(r._row, 'paidAt', r.paidAt);
+    notifyConfirmed_(r);
     return;
   }
-  // 48시간 지나도 결제되지 않으면 만료 처리 (결제 링크는 Square에서 삭제)
-  var created = new Date(String(r.createdAt).replace(' ', 'T') + '+09:00');
-  if (Date.now() - created.getTime() > 48 * 3600 * 1000) {
-    try { square_('delete', '/v2/online-checkout/payment-links/' + encodeURIComponent(r.paymentLinkId)); } catch (e) { console.warn(e); }
+  // 결제 기한이 지나면 만료 처리 (결제 링크는 Square에서 삭제)
+  if (Date.now() > deadlineOf_(r)) {
+    if (!deletePaymentLink_(r.paymentLinkId)) return; // 링크가 살아 있으면 만료로 바꾸지 않고 다음에 다시 지운다
+    if (isOrderPaid_(r.orderId)) return; // 링크를 지우는 사이에 결제됨 → 다음 확인 때 확정한다
+    r.status = STATUS.EXPIRED;
     setCell_(r._row, 'status', STATUS.EXPIRED);
   }
+}
+
+// 확정된 예약을 손님, cheers, 캘린더에 알린다. 하나가 실패해도 나머지는 진행한다.
+// 손님 메일은 보낼 때까지 5분마다 다시 시도한다 (checkPayments).
+function notifyConfirmed_(r) {
+  try {
+    sendConfirmation_(r);
+    r.confirmMailAt = now_();
+    setCell_(r._row, 'confirmMailAt', r.confirmMailAt);
+  } catch (err) {
+    console.error('확정 메일 실패 ' + r.bookingId + ': ' + err);
+    alertFlare_('mail_' + r.bookingId, '확정 메일 미발송 ' + r.bookingId, '결제는 끝났지만 확정 메일을 보내지 못했습니다. 5분마다 다시 보냅니다. 이 알림이 반복되면 손님에게 직접 연락해 주십시오.', err);
+  }
+  if (!r.cheersNotifiedAt) {
+    try {
+      sendCheersNotice_(r, 'new');
+      r.cheersNotifiedAt = now_();
+      setCell_(r._row, 'cheersNotifiedAt', r.cheersNotifiedAt);
+    } catch (err) { console.error('cheers 알림 메일 실패 ' + r.bookingId + ': ' + err); }
+  }
+  if (!r.calendarEventId) syncCalendar_(r);
+  if (!r.timetreeEventId && !r.timetreeStatus) syncTimeTree_(r);
+}
+
+function deletePaymentLink_(id) {
+  if (!id) return true;
+  try {
+    square_('delete', '/v2/online-checkout/payment-links/' + encodeURIComponent(id));
+    return true;
+  } catch (err) {
+    if (/^Square 404/.test(String(err.message))) return true; // 이미 지워진 링크
+    console.warn('결제 링크 삭제 실패 ' + id + ': ' + err);
+    return false;
+  }
+}
+
+function deadlineOf_(r) {
+  var created = r.createdAt instanceof Date ? r.createdAt : new Date(String(r.createdAt).replace(' ', 'T') + '+09:00');
+  return payDeadline_(created.getTime(), r.date);
+}
+
+// 결제 기한: 접수 후 24시간. 단, 예약 마감일(투어 3일 전)의 밤 12시를 넘기지 않는다.
+// 마감 직전에 접수한 예약에는 30분을 준다.
+function payDeadline_(createdMs, tourDate) {
+  var cutoff = new Date(addDays_(tourDate, 1 - LEAD_DAYS) + 'T00:00:00+09:00').getTime();
+  return Math.max(Math.min(createdMs + PAY_HOURS * 3600000, cutoff), createdMs + PAY_MIN_MINUTES * 60000);
+}
+
+function pendingCount_(email, pending) {
+  var key = String(email).trim().toLowerCase();
+  return pending.filter(function (r) { return String(r.email).trim().toLowerCase() === key; }).length;
 }
 
 // ---------- 매일 ----------
@@ -315,15 +488,19 @@ function dailyJobs() {
   var inTwo = addDays_(today, 2);
   var yesterday = addDays_(today, -1);
   rows_().forEach(function (r) {
-    if (r.status === STATUS.CONFIRMED && r.date === inTwo && !r.reminderAt) {
-      sendReminder_(r);
-      setCell_(r._row, 'reminderAt', now_());
-    }
-    if ((r.status === STATUS.CONFIRMED || r.status === STATUS.DONE) && r.date === yesterday && !r.reviewAt) {
-      if (prop_('REVIEW_URL', '')) {
+    var active = r.status === STATUS.CONFIRMED || r.status === STATUS.CHANGED;
+    try {
+      if (active && r.date === inTwo && !r.reminderAt) {
+        sendReminder_(r);
+        setCell_(r._row, 'reminderAt', now_());
+      }
+      if ((active || r.status === STATUS.DONE) && r.date === yesterday && !r.reviewAt && prop_('REVIEW_URL', '')) {
         sendReviewRequest_(r);
         setCell_(r._row, 'reviewAt', now_());
       }
+    } catch (err) {
+      console.error('안내 메일 실패 ' + r.bookingId + ': ' + err);
+      alertFlare_('daily_' + r.bookingId, '안내 메일 미발송 ' + r.bookingId, '투어 2일 전 안내나 후기 요청 메일을 보내지 못했습니다. 손님에게 직접 보내 주십시오.', err);
     }
   });
 }
@@ -333,12 +510,34 @@ function onStatusEdit(e) {
   if (!e || !e.range) return;
   var sh = e.range.getSheet();
   if (sh.getName() !== SHEET_NAME) return;
-  if (e.range.getColumn() !== COLUMNS.indexOf('status') + 1 || e.range.getRow() < 2) return;
+  if (e.range.getRow() < 2) return;
+  var col = COLUMNS[e.range.getColumn() - 1];
+  if (SYNC_COLUMNS.indexOf(col) >= 0) {
+    var edited = rows_().filter(function (x) { return x._row === e.range.getRow(); })[0];
+    if (!edited || (edited.status !== STATUS.CONFIRMED && edited.status !== STATUS.CHANGED)) return;
+    if (col === 'date') setCell_(edited._row, 'reminderAt', '');
+    syncCalendar_(edited);
+    syncTimeTree_(edited);
+    return;
+  }
+  if (col !== 'status') return;
   var v = e.range.getValue();
-  if (v !== STATUS.CHANGED && v !== STATUS.CANCELLED && v !== STATUS.WEATHER) return;
+  if (v !== STATUS.CONFIRMED && v !== STATUS.CHANGED && v !== STATUS.CANCELLED && v !== STATUS.WEATHER) return;
   var r = rows_().filter(function (x) { return x._row === e.range.getRow(); })[0];
-  if (!r) return;
+  if (!r || !r.bookingId) return;
   r.status = v;
+  if (v === STATUS.CONFIRMED) {
+    // 카드가 아닌 방법으로 받은 예약을 손으로 확정한다. 남은 결제 링크를 지워 두 번 결제되지 않게 한다
+    if (r.confirmMailAt) return;
+    if (!r.paidAt) { deletePaymentLink_(r.paymentLinkId); setCell_(r._row, 'paidAt', now_()); }
+    notifyConfirmed_(r);
+    return;
+  }
+  if (!r.paidAt) { // 결제 전에 취소한 예약. cheers는 아직 모르므로 결제 링크만 지운다
+    if (v !== STATUS.CHANGED) deletePaymentLink_(r.paymentLinkId);
+    return;
+  }
+  if (v === STATUS.CHANGED) setCell_(r._row, 'reminderAt', ''); // 바뀐 날짜에 맞춰 2일 전 안내를 다시 보낸다
   sendCheersNotice_(r, v === STATUS.CHANGED ? 'changed' : 'cancelled');
   setCell_(r._row, 'cheersNotifiedAt', now_());
   syncCalendar_(r);
@@ -378,6 +577,25 @@ function syncCalendar_(r) {
   }
 }
 
+// 예전 예약은 cm 숫자로, 지금 예약은 단위까지 저장되어 있다
+function footJa_(v) {
+  return typeof v === 'number' ? v + 'cm' : String(v);
+}
+
+// 당일 받아야 할 서류. cheers가 접수 때 확인한다
+function papers_(x) {
+  var out = [];
+  if (x.medical === 'yes') out.push('doctor');
+  if (x.age >= CERT_AGE) out.push('history');
+  if (x.age < ADULT_AGE) out.push('guardian');
+  return out;
+}
+function papersJa_(x) {
+  var name = { doctor: '持病・服薬あり（医師の診断書）', history: '病歴診断書', guardian: '保護者同意書' };
+  var list = papers_(x).map(function (k) { return name[k]; });
+  return list.length ? ' / 当日確認: ' + list.join('、') : '';
+}
+
 function calendarDescription_(r) {
   var lines = [
     '予約番号: ' + r.bookingId,
@@ -387,11 +605,30 @@ function calendarDescription_(r) {
     '', '■ 参加者'
   ];
   (r.participants || []).forEach(function (x, i) {
-    lines.push((i + 1) + '. ' + x.name + ' / ' + x.age + '歳 / 身長' + x.height + 'cm / 体重' + x.weight + 'kg / 足' + x.foot +
-      'cm / メガネ: ' + (x.glasses === 'yes' ? 'あり' : 'なし') + ' / 度付きマスク: ' + (x.mask === 'yes' ? '希望' : 'なし'));
+    lines.push((i + 1) + '. ' + x.name + ' / ' + x.age + '歳 / 身長' + x.height + 'cm / 体重' + x.weight + 'kg / 足' + footJa_(x.foot) +
+      ' / メガネ: ' + (x.glasses === 'yes' ? 'あり' : 'なし') + ' / 度付きマスク: ' + (x.mask === 'yes' ? '希望' : 'なし') + papersJa_(x));
   });
   if (r.note) lines.push('', '■ 要望', r.note);
   return lines.join('\n');
+}
+
+// ---------- 점검 ----------
+// 편집기에서 실행한다. 빠진 설정을 로그로 보여 준다. 값은 보여 주지 않는다.
+function checkSetup() {
+  var has = function (k) { return prop_(k, '') !== ''; };
+  var need = ['SHEET_ID', 'SQUARE_ACCESS_TOKEN', 'SQUARE_LOCATION_ID', 'SQUARE_ENV', 'SITE_BASE_URL', 'FLARE_EMAIL'];
+  var missing = need.filter(function (k) { return !has(k); });
+  console.log('코드 버전: ' + CODE_VERSION);
+  console.log('필수 설정: ' + (missing.length ? '비어 있음 → ' + missing.join(', ') : '모두 있음'));
+  if (missing.length) return;
+  console.log('Square: ' + prop_('SQUARE_ENV') + ', 사이트 주소: ' + prop_('SITE_BASE_URL'));
+  try {
+    var loc = square_('get', '/v2/locations/' + encodeURIComponent(prop_('SQUARE_LOCATION_ID'))).location;
+    console.log('Square 연결: 정상 (' + loc.name + ', ' + loc.currency + ')');
+  } catch (err) { console.log('Square 연결: 실패 ' + err.message); }
+  console.log('시트 시간대: ' + SpreadsheetApp.openById(prop_('SHEET_ID')).getSpreadsheetTimeZone());
+  console.log('자동 실행: ' + ScriptApp.getProjectTriggers().map(function (t) { return t.getHandlerFunction(); }).join(', '));
+  console.log('오늘 더 보낼 수 있는 메일: ' + MailApp.getRemainingDailyQuota() + '통');
 }
 
 // ---------- 테스트 ----------
@@ -402,8 +639,8 @@ function testMails() {
     people: 2, unitPrice: 6800, total: 13600, cheersUnit: 4760, cheersTotal: 9520,
     leadName: '홍길동', email: prop_('FLARE_EMAIL'), phone: '+82 10-0000-0000', messenger: '',
     participants: [
-      { name: 'HONG GILDONG', age: 30, height: 175, weight: 70, foot: 27, glasses: 'no', mask: 'no' },
-      { name: 'KIM YOUNGHEE', age: 28, height: 162, weight: 52, foot: 24, glasses: 'yes', mask: 'yes' }
+      { name: 'HONG GILDONG', age: 30, height: 175, weight: 70, foot: '27cm', glasses: 'no', mask: 'no', medical: 'no' },
+      { name: 'KIM YOUNGHEE', age: 28, height: 162, weight: 52, foot: 'US 7', glasses: 'yes', mask: 'yes', medical: 'yes' }
     ],
     note: ''
   };

@@ -182,7 +182,7 @@ function ttAlert_(r, err) {
     '오류: ' + String(err.message || err),
     '',
     '같은 오류가 반복되면 TimeTree 웹 변경이나 계정 문제일 수 있습니다. 편집기에서 checkTimeTree를 실행해 확인해 주십시오.',
-    '직접 입력한 뒤 다시 자동으로 맞추려면 해당 행의 timetreeStatus 칸을 비우고 retryTimeTree를 실행하십시오.'
+    '직접 입력한 뒤 다시 자동으로 맞추려면 해당 행의 「TimeTree 상태」 칸을 비우고 retryTimeTree를 실행하십시오.'
   ].join('\n');
   MailApp.sendEmail({ to: prop_('FLARE_EMAIL'), subject: '[TimeTree 수동 입력 필요] ' + r.bookingId + ' ' + r.date + ' ' + r.time,
                       body: body, name: prop_('SENDER_NAME', 'Flare Dive') });
