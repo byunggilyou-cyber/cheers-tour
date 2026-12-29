@@ -292,11 +292,11 @@ Prices and conditions checked: {CHECKED}
 ## Participation conditions
 - Children aged 15 or under take part with a parent or guardian, who is also booked as a participant.
 - Minors need a parental consent form (any format, signed by a parent or guardian). Snorkelers aged 60 need a medical history certificate. Children pay the same price as adults.
-- Guests with a chronic condition or regular medication need a doctor's certificate. Not possible during pregnancy or with a serious illness. Other listed conditions may restrict participation, so ask before booking: {BASE}/en/terms.html#conditions
+- Guests with a chronic condition or regular medication need a doctor's certificate. Not possible during pregnancy or with a serious physical or mental illness. Other listed conditions may restrict participation, so ask before booking: {BASE}/en/terms.html#conditions
 
 ## Booking rules
 - Book at least {cfg["lead"]} days before the tour (Japan time). Full payment by card on Square. Payment is due within 24 hours, or by midnight Japan time when booking 3 days before the tour. Unpaid bookings are cancelled automatically.
-- Enter the date as 8 digits (20270311) or YYYY-MM-DD.
+- The date field is a standard HTML date input. Its value is YYYY-MM-DD, whatever format the browser shows.
 - Needed for each participant: name, age on the tour day, height (cm), weight (kg), shoe size (cm, or US/EU/UK with the unit), glasses, prescription mask rental, chronic condition or regular medication (yes/no).
 - Health, no-refund and policy consents must be read and confirmed by the guest in person, not by an assistant.
 - Cancellation fee: free up to 3 days before, 50% 2 days before, 70% 1 day before, 100% on the day or no-show. Full refund if cancelled due to weather.
