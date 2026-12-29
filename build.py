@@ -17,7 +17,7 @@ ROOT = pathlib.Path(__file__).resolve().parent
 LANGS = ["ko", "en"]
 BASE = "https://tour.flaredive.com"
 # 판매 준비(Square 실제 결제, 문의 이메일, 特商法)가 끝나면 True로 바꾼다. False면 검색에 노출하지 않는다.
-PUBLIC = False
+PUBLIC = True
 # 요금과 조건을 사람이 마지막으로 확인한 날. 페이지 아래와 사이트맵에 나온다.
 CHECKED = datetime.date(2026, 12, 29)
 # 검색엔진 소유 확인 값. 받은 값을 넣으면 모든 페이지에 들어간다.
