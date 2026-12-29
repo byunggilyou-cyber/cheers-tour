@@ -27,8 +27,8 @@
       yes: "예",
       no: "아니요",
       ageError: function (min, max) { return "만 " + min + "~" + max + "세가 참가할 수 있습니다."; },
-      dateFormat: "날짜를 연도부터 숫자 8자리로 입력해 주십시오. 예: ",
       dateError: "투어일 3일 전까지만 예약할 수 있습니다. 더 가까운 날짜는 문의해 주십시오.",
+      dateFar: "2년 안의 날짜를 골라 주십시오.",
       required: "다음 항목을 확인해 주십시오.",
       fields: { date: "날짜", time: "집합 시간", lead_name: "대표자 이름", email: "이메일 주소 (예: name@example.com)", phone: "휴대전화 번호 (숫자 8~15자리)",
                 p_name: "이름", p_age: "만 나이", p_height: "신장 (80~230cm)", p_weight: "체중 (15~200kg)", p_foot: "신발 사이즈", p_footText: "신발 사이즈 (단위 포함)",
@@ -79,8 +79,8 @@
       yes: "Yes",
       no: "No",
       ageError: function (min, max) { return "Ages " + min + " to " + max + " only."; },
-      dateFormat: "Please enter the date as 8 digits, year first. Example: ",
       dateError: "Bookings close 3 days before the tour date. For closer dates, please contact us.",
+      dateFar: "Please choose a date within the next two years.",
       required: "Please check the following:",
       fields: { date: "Date", time: "Meeting time", lead_name: "Lead guest's name", email: "Email address (e.g. name@example.com)", phone: "Mobile number (8 to 15 digits)",
                 p_name: "name", p_age: "age", p_height: "height (80–230 cm)", p_weight: "weight (15–200 kg)", p_foot: "shoe size", p_footText: "shoe size with the unit",
@@ -228,48 +228,29 @@
   var firstDay = iso(minDate);
   var lastDay = (Number(firstDay.slice(0, 4)) + 2) + firstDay.slice(4); // 연도를 잘못 누른 경우를 잡는다
 
-  // 날짜는 숫자로 바로 입력한다(20270311, 2027-03-11, 2027.3.11). 없는 날짜면 빈 문자열을 돌려준다
+  // 플레어다이브 예약 양식과 같은 브라우저 기본 날짜 선택. 고른 날짜는 월 이름과 요일로 다시 보여 준다
   var dateText = document.getElementById("date-text");
-  var calendar = form.querySelector("[data-calendar]");
-  function readDate(raw) {
-    var s = String(raw || "").normalize("NFKC").trim();
-    var m = s.match(/^(\d{4})(\d\d)(\d\d)$/) || s.match(/^(\d{4})\D+(\d{1,2})\D+(\d{1,2})\D*$/);
-    if (!m) return "";
-    var d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])), out = iso(d);
-    return d.getUTCMonth() === m[2] - 1 && d.getUTCDate() === +m[3] && out <= lastDay ? out : "";
-  }
-  function theDate() { return readDate(dateInput.value); }
+  dateInput.min = firstDay;
+  dateInput.max = lastDay;
   function dateProblem() {
-    var d = theDate();
-    return !d ? T.dateFormat + dateInput.placeholder : d < firstDay ? T.dateError : "";
+    var d = dateInput.value;
+    return !d ? fieldLabel("date") : d < firstDay ? T.dateError : d > lastDay ? T.dateFar : "";
   }
-  function showDate(done) {
-    var full = done || dateInput.value.replace(/\D/g, "").length >= 8;
-    var bad = dateInput.value.trim() && full ? dateProblem() : "";
-    dateText.textContent = bad || fmtWhen(theDate());
+  function showDate() {
+    var d = dateInput.value;
+    // 키보드로 연도를 치는 중에는 0002년처럼 들어오므로 칸을 떠난 뒤에 알린다
+    var bad = d && (d >= "2000" || document.activeElement !== dateInput) ? dateProblem() : "";
+    dateText.textContent = bad || (d >= "2000" ? fmtWhen(d) : "");
     dateText.classList.toggle("bad", !!bad);
   }
-  dateInput.addEventListener("input", function () { showDate(false); applyClosed(); });
-  dateInput.addEventListener("change", function () {
-    if (theDate()) dateInput.value = theDate();
-    showDate(true); applyClosed();
-  });
-  dateInput.placeholder = firstDay.replace(/-/g, "");
-  calendar.min = firstDay;
-  calendar.addEventListener("click", function () {
-    calendar.value = theDate();
-    try { calendar.showPicker(); } catch (e) {}
-  });
-  calendar.addEventListener("change", function () {
-    if (!calendar.value) return;
-    dateInput.value = calendar.value;
-    clearMark(dateInput); showDate(true); applyClosed();
+  ["input", "change", "blur"].forEach(function (ev) {
+    dateInput.addEventListener(ev, function () { showDate(); applyClosed(); });
   });
 
   // closed slots from cheers' TimeTree (via Apps Script)
   var closed = {};
   function applyClosed() {
-    var list = closed[theDate()] || [];
+    var list = closed[dateInput.value] || [];
     var open = 0;
     Array.prototype.forEach.call(timeSel.options, function (o) {
       var off = list.indexOf(o.value) >= 0;
@@ -282,7 +263,7 @@
       timeSel.value = firstOpen ? firstOpen.value : "";
     }
     var note = form.querySelector("[data-closed-note]");
-    if (note) note.textContent = theDate() && open === 0 ? T.closedDay : "";
+    if (note) note.textContent = dateInput.value && open === 0 ? T.closedDay : "";
   }
   if (CFG.APPS_SCRIPT_URL) {
     fetch(CFG.APPS_SCRIPT_URL + "?action=closed")
@@ -388,7 +369,7 @@
     var n = parseInt(peopleSel.value, 10) || 0;
     var rows = [
       [T.sum.tour, product().name[LANG]],
-      [T.sum.when, fmtWhen(theDate(), timeSel.value)],
+      [T.sum.when, fmtWhen(dateInput.value, timeSel.value)],
       [T.sum.people, n + T.peopleUnit],
       [T.sum.email, form.querySelector("[name=email]").value.trim()],
       [T.sum.total, fmtYen(product().price * n) + " (" + fmtYen(product().price) + " × " + n + ")"]
@@ -423,7 +404,7 @@
     var used = false;
     Object.keys(f).forEach(function (name) {
       if (name === "product" || name === "people" || !f[name]) return;
-      if (name === "date" && readDate(f.date) < firstDay) return;
+      if (name === "date" && (f.date < firstDay || f.date > lastDay)) return;
       var el = form.elements[name];
       if (!el) return;
       if (typeof el.length === "number" && !el.tagName) {
@@ -432,7 +413,7 @@
       if (name !== "time") used = true;
     });
     partBox.querySelectorAll("fieldset").forEach(refreshParticipant);
-    showDate(true);
+    showDate();
     applyClosed();
     return used;
   }
@@ -479,7 +460,7 @@
       if (!bad) return;
       seen[el.name] = true;
       var age = /^p_age/.test(el.name) && el.value !== "";
-      out.push([el.name, el.name === "date" && el.value.trim() ? dateProblem() : age ? T.person + " " + el.name.slice(5) + ": " + T.ageError(product().minAge, product().maxAge) : fieldLabel(el.name)]);
+      out.push([el.name, el.name === "date" ? dateProblem() : age ? T.person + " " + el.name.slice(5) + ": " + T.ageError(product().minAge, product().maxAge) : fieldLabel(el.name)]);
     });
     var ages = Array.prototype.map.call(partBox.querySelectorAll("input[name^=p_age]"), function (el) { return parseInt(el.value, 10); });
     if (ages.some(function (a) { return a <= 15; }) && !ages.some(function (a) { return a >= 18; }) && !ages.some(isNaN)) {
@@ -521,7 +502,7 @@
       });
     }
     return {
-      lang: LANG, product: fd.get("product"), date: theDate(), time: fd.get("time"), people: n,
+      lang: LANG, product: fd.get("product"), date: dateInput.value, time: fd.get("time"), people: n,
       leadName: fd.get("lead_name"), email: fd.get("email"), phone: fd.get("phone"),
       messenger: fd.get("messenger") || "", note: fd.get("note") || "",
       participants: participants,
@@ -555,7 +536,7 @@
     statusEl.textContent = ""; statusEl.className = "form-status";
     var list = problems();
     if (list.length) { showProblems(list); return; }
-    if ((closed[theDate()] || []).indexOf(timeSel.value) >= 0) { statusEl.textContent = T.closedSlot; statusEl.classList.add("error"); return; }
+    if ((closed[dateInput.value] || []).indexOf(timeSel.value) >= 0) { statusEl.textContent = T.closedSlot; statusEl.classList.add("error"); return; }
     if (!CFG.APPS_SCRIPT_URL) { statusEl.textContent = T.notReady; statusEl.classList.add("error"); return; }
 
     submitBtn.disabled = true;
@@ -569,7 +550,7 @@
       .then(function (r) { return r.json(); })
       .then(function (res) {
         if (res && res.ok && res.checkoutUrl) {
-          try { sessionStorage.setItem("tour-booked", JSON.stringify({ id: res.bookingId, product: productSel.value, date: theDate(), time: timeSel.value, people: Number(peopleSel.value) })); } catch (e) {}
+          try { sessionStorage.setItem("tour-booked", JSON.stringify({ id: res.bookingId, product: productSel.value, date: dateInput.value, time: timeSel.value, people: Number(peopleSel.value) })); } catch (e) {}
           location.href = res.checkoutUrl; return;
         }
         throw new Error((res && res.error) || "unknown");

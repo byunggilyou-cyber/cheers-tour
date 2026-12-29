@@ -75,24 +75,19 @@ const TEXT = {
     assert.equal(await page.evaluate(() => document.activeElement.name), 'date');
     if (shots) await page.locator('#form-status').screenshot({ path: `${shots}/missing_${lang}.png` });
 
-    // 날짜는 숫자로 바로 입력한다. 없는 날짜, 마감된 날짜, 연도를 잘못 쓴 날짜는 바로 알려 준다
-    const note = () => page.textContent('#date-text');
-    assert.equal(await page.getAttribute('#date', 'type'), 'text');
-    for (const wrong of ['20270231', '20720311', '20200101', '2027-3']) {
+    // 날짜는 플레어다이브 예약 양식과 같은 브라우저 기본 선택. 마감된 날짜와 연도를 잘못 쓴 날짜는 바로 알려 준다
+    assert.equal(await page.getAttribute('#date', 'type'), 'date');
+    assert(await page.getAttribute('#date', 'min'));
+    for (const wrong of ['2020-01-01', '2072-03-11']) {
       await page.fill('#date', wrong);
       await page.locator('#date').blur();
       assert.equal(await page.locator('#date-text.bad').count(), 1, wrong);
     }
-    await page.fill('#date', '');
-    await page.locator('#date').pressSequentially(date.replace(/-/g, ''));
-    assert((await note()).includes(date.slice(0, 4)) && !(await page.locator('#date-text.bad').count()), await note());
-    await page.locator('#date').blur();
-    assert.equal(await page.inputValue('#date'), date);
-    // 달력에서 골라도 같은 칸에 들어간다
-    const other = new Date(Date.now() + 25 * 864e5).toISOString().slice(0, 10);
-    await page.locator('[data-calendar]').evaluate((el, v) => ((el.value = v), el.dispatchEvent(new Event('change', { bubbles: true }))), other);
-    assert.equal(await page.inputValue('#date'), other);
-    await page.fill('#date', date.split('-').map(Number).join('. ') + '.');
+    await page.fill('#date', date);
+    // 월 이름과 요일로 다시 보여 준다. 월과 일을 바꿔 읽을 수 없다
+    const shown = new Intl.DateTimeFormat(lang === 'en' ? 'en-GB' : 'ko-KR', { timeZone: 'UTC', month: 'long', day: 'numeric' }).format(new Date(date));
+    assert((await page.textContent('#date-text')).includes(shown), await page.textContent('#date-text'));
+    assert.equal(await page.locator('#date-text.bad').count(), 0);
     await page.fill('#lead_name', 'A');
     await page.fill('#email', 'a@b.co');
     await page.fill('#phone', '+81 90-1234-5678');
