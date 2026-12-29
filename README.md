@@ -45,7 +45,9 @@ Flare Dive가 판매하고 Dive Shop cheers가 진행하는 기노완 보트 스
 | `FLARE_EMAIL` | 알림과 손님 메일 사본을 받을 Flare Dive 이메일 |
 | `CONTACT_EMAIL` | (선택) 손님에게 보여 주고 답장을 받을 이메일. 비우면 `FLARE_EMAIL`을 쓴다. `assets/config.js`의 `CONTACT_EMAIL`과 같게 한다 |
 | `CHEERS_EMAIL` | (선택) 예약 알림 메일을 받을 cheers 이메일. 비우면 메일 없이 TimeTree로만 공유 |
-| `SENDER_NAME` | 보내는 사람 이름 (기본값 Flare Dive) |
+| `MAIL_FROM` | (선택) 손님 메일을 보내는 주소: `marine-tour@flaredive.com`. Resend에서 도메인 인증을 마친 뒤에 넣는다. 비우면 스크립트를 실행하는 구글 계정에서 보낸다 |
+| `RESEND_API_KEY` | (선택) [Resend](https://resend.com) API 키(권한은 Sending access). `MAIL_FROM`과 함께 있어야 쓴다. 저장소·채팅·메일에는 적지 않는다 |
+| `SENDER_NAME` | cheers와 Flare에 가는 알림의 보내는 사람 이름 (기본값 Flare Dive). 손님 메일에는 `Mail.gs`의 `sender`(사이트 이름)를 쓴다 |
 | `REVIEW_URL` | (선택) 후기 링크. 비우면 후기 요청 메일을 보내지 않는다 |
 | `TIMETREE_EMAIL` / `TIMETREE_PASSWORD` | (선택) 연동 전용 TimeTree 계정. 아래 4번 참고 |
 | `TIMETREE_CALENDAR_ID` | (선택) cheers 공유 TimeTree 캘린더 ID. `listTimeTreeCalendars`로 확인 |
